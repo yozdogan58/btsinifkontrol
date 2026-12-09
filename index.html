@@ -21,9 +21,1544 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-muted: #f1f5f9;
+        --border: #e2e8f0;
+        --text: #0f172a;
+        --text-muted: #64748b;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --dark: #0f172a;
+        --danger: #dc2626;
+        --success: #16a34a;
+        --amber: #d97706;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+      button, input, select, textarea { font: inherit; }
+      button { cursor: pointer; }
+      .shell { display: flex; min-height: 100vh; }
+      .sidebar {
+        width: 248px;
+        flex-shrink: 0;
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar-head {
+        height: 56px;
+        padding: 0 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 700;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+      }
+      .nav-list { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+      .nav-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: #475569;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: left;
+      }
+      .nav-btn:hover { background: var(--bg); color: var(--text); }
+      .nav-btn.active { background: #eff6ff; color: #1d4ed8; }
+      .sidebar-foot {
+        padding: 16px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: 56px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        padding: 0 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
+      .breadcrumb .muted { color: var(--text-muted); font-weight: 500; }
+      .breadcrumb .sep { color: #cbd5e1; }
+      .breadcrumb .curr { font-weight: 600; color: var(--text); white-space: nowrap; }
+      .topbar-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+      .content { width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px; flex: 1; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: #1e293b;
+        white-space: nowrap;
+        text-decoration: none;
+      }
+      .btn:hover { background: #f8fafc; }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+      .btn-primary:hover { background: var(--primary-hover); }
+      .btn-dark { background: var(--dark); border-color: var(--dark); color: #fff; }
+      .btn-dark:hover { background: #1e293b; }
+      .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .btn-danger-soft { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+      .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+      .btn-amber-soft { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+      }
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 20px;
+      }
+      .summary-cell { padding: 16px 20px; border-right: 1px solid var(--border); }
+      .summary-cell:last-child { border-right: 0; }
+      .summary-label { font-size: 12px; color: var(--text-muted); margin: 0; }
+      .summary-val { font-size: 24px; font-weight: 600; margin: 4px 0 2px; color: var(--text); }
+      .summary-sub { font-size: 12px; color: var(--text-muted); margin: 0; }
+      .banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 18px 22px;
+        margin-bottom: 20px;
+      }
+      .toolbar { padding: 16px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
+      .toolbar-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .seg-group {
+        display: inline-flex;
+        padding: 4px;
+        border-radius: 8px;
+        background: var(--surface-muted);
+        gap: 4px;
+      }
+      .seg-btn {
+        border: 0;
+        background: transparent;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #475569;
+        white-space: nowrap;
+      }
+      .seg-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+      .input, .select, .textarea {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 12px;
+        color: var(--text);
+        background: #fff;
+      }
+      .input:focus, .select:focus, .textarea:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
+      .pc-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+      .pc-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+      .pc-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .pc-card.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+      .pc-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 14px;
+      }
+      .pc-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+      .pc-name { font-size: 12px; color: #475569; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .status-online { color: #15803d; font-weight: 600; font-size: 11px; white-space: nowrap; }
+      .status-locked { color: #b91c1c; font-weight: 600; font-size: 11px; white-space: nowrap; }
+      .status-broadcast { color: #1d4ed8; font-weight: 600; font-size: 11px; white-space: nowrap; }
+      .status-offline { color: #94a3b8; font-size: 11px; white-space: nowrap; }
+      .monitor-box {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        background: #0f172a;
+        border: 0;
+        padding: 0;
+        display: block;
+        overflow: hidden;
+      }
+      .monitor-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .monitor-empty {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 11px;
+        padding: 12px;
+        text-align: center;
+      }
+      .monitor-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.84);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        text-align: center;
+        font-size: 11px;
+      }
+      .monitor-hover {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        background: rgba(2, 6, 23, 0.85);
+        color: #e2e8f0;
+        padding: 4px 10px;
+        font-size: 10px;
+        display: flex;
+        justify-content: space-between;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .pc-card:hover .monitor-hover { opacity: 1; }
+      .pc-foot {
+        padding: 8px 14px;
+        border-top: 1px solid #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      .grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+      .col-5 { grid-column: span 5; }
+      .col-7 { grid-column: span 7; }
+      .col-8 { grid-column: span 8; }
+      .col-4 { grid-column: span 4; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+      th {
+        background: #f8fafc;
+        color: #475569;
+        font-weight: 500;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+      td { padding: 10px 16px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+      tr:hover td { background: #f8fafc; }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(2, 6, 23, 0.72);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .modal-box {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        width: 100%;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .modal-head {
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .modal-body { overflow-y: auto; flex: 1; }
+      .fullscreen-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: #020617;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+      .mobile-menu-btn { display: none; }
+      @media (max-width: 1100px) {
+        .pc-grid-4, .pc-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .col-5, .col-7, .col-8, .col-4 { grid-column: span 12; }
+        .grid-2 { grid-template-columns: 1fr; }
+        .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 780px) {
+        .sidebar {
+          position: fixed;
+          inset: 0 auto 0 0;
+          z-index: 40;
+          transform: translateX(-100%);
+          transition: transform 0.2s;
+        }
+        .sidebar.open { transform: translateX(0); }
+        .mobile-menu-btn { display: inline-flex; }
+        .pc-grid-4, .pc-grid-5 { grid-template-columns: 1fr; }
+        .summary-strip { grid-template-columns: 1fr; }
+        .summary-cell { border-right: 0; border-bottom: 1px solid var(--border); }
+      }
+    </style>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <div id="app">
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-size:14px;color:#475569;">
+        BT Sınıfı Kontrol yükleniyor...
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = 'bt_lab_static_state_v1';
+        var FILES_KEY = 'bt_lab_static_files_v1';
+        var SERVER_KEY = 'bt_custom_server_origin';
+        var CHANNEL_NAME = 'bt_lab_channel_v1';
+
+        function esc(str) {
+          return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function fmtBytes(b) {
+          if (b < 1024) return b + ' B';
+          if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+          return (b / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        var SAMPLES = [
+          { name: 'Ahmet Yılmaz', no: '104', app: 'VS Code · main.py', url: 'code.org', os: 'Windows 11 Edu' },
+          { name: 'Zeynep Kaya', no: '112', app: 'Chrome · EBA Ders', url: 'eba.gov.tr', os: 'Windows 11 Edu' },
+          { name: 'Emir Demir', no: '118', app: 'Scratch 3.0', url: 'scratch.mit.edu', os: 'Pardus 23' },
+          { name: 'Elif Şahin', no: '125', app: 'Chrome · Python Docs', url: 'docs.python.org', os: 'Windows 11 Edu' },
+          { name: 'Kerem Çelik', no: '131', app: 'LibreOffice Writer', url: 'yerel-ag', os: 'Pardus 23' },
+          { name: 'Defne Arslan', no: '139', app: 'Chrome · Tinkercad', url: 'tinkercad.com', os: 'Windows 11 Edu' },
+          { name: 'Mert Aydın', no: '142', app: 'Chrome · YouTube', url: 'youtube.com', os: 'Windows 11 Edu' },
+          { name: 'Aslı Öztürk', no: '147', app: 'VS Code · index.html', url: 'developer.mozilla.org', os: 'Pardus 23' },
+          { name: 'Yusuf Koç', no: '153', app: 'Thonny Python IDE', url: 'yerel-ag', os: 'Pardus 23' },
+          { name: 'Ece Kurt', no: '158', app: 'Chrome · Canva Edu', url: 'canva.com', os: 'Windows 11 Edu' },
+          { name: 'Berat Yıldız', no: '164', app: 'Chrome · Poki Oyun', url: 'poki.com', os: 'Windows 11 Edu' },
+          { name: 'Nehir Aksoy', no: '169', app: 'Scratch 3.0', url: 'scratch.mit.edu', os: 'Windows 11 Edu' },
+          { name: 'Caner Erdoğan', no: '172', app: 'VS Code · algo.py', url: 'python.org', os: 'Pardus 23' },
+          { name: 'İrem Polat', no: '179', app: 'Chrome · W3Schools', url: 'w3schools.com', os: 'Windows 11 Edu' },
+          { name: 'Umut Özkan', no: '183', app: 'GIMP Görüntü', url: 'yerel-ag', os: 'Pardus 23' },
+          { name: 'Melis Şimşek', no: '188', app: 'Chrome · EBA Akademi', url: 'eba.gov.tr', os: 'Windows 11 Edu' },
+          { name: 'Kaan Doğan', no: '191', app: 'Thonny Python IDE', url: 'code.org', os: 'Windows 11 Edu' },
+          { name: 'Sude Yalçın', no: '196', app: 'Chrome · Docs', url: 'docs.google.com', os: 'Windows 11 Edu' },
+          { name: 'Arda Kılıç', no: '202', app: 'VS Code · style.css', url: 'tailwindcss.com', os: 'Pardus 23' },
+          { name: 'Yağmur Güneş', no: '208', app: 'Chrome · EBA Sınav', url: 'eba.gov.tr', os: 'Windows 11 Edu' },
+          { name: 'Ege Korkmaz', no: '214', app: 'Scratch 3.0', url: 'scratch.mit.edu', os: 'Windows 11 Edu' },
+          { name: 'Buse Taş', no: '219', app: 'Chrome · Kahoot', url: 'kahoot.it', os: 'Windows 11 Edu' },
+          { name: 'Tuna Bulut', no: '223', app: 'VS Code · app.js', url: 'github.com', os: 'Pardus 23' },
+          { name: 'Selin Yavuz', no: '229', app: 'LibreOffice Calc', url: 'yerel-ag', os: 'Pardus 23' }
+        ];
+
+        function buildSvgMonitor(pcId, studentName, app, url) {
+          var isBrowser = (app || '').toLowerCase().indexOf('chrome') !== -1;
+          var bg = isBrowser ? '#0f172a' : '#111827';
+          var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">' +
+            '<rect width="320" height="180" fill="' + bg + '"/>' +
+            '<rect width="320" height="22" fill="#1e293b"/>' +
+            '<circle cx="12" cy="11" r="3.5" fill="#ef4444"/><circle cx="24" cy="11" r="3.5" fill="#f59e0b"/><circle cx="36" cy="11" r="3.5" fill="#22c55e"/>' +
+            '<text x="50" y="14" fill="#cbd5e1" font-family="monospace" font-size="9">' + esc(app) + '</text>' +
+            (isBrowser
+              ? '<rect x="16" y="32" width="288" height="18" rx="4" fill="#1e293b"/><text x="24" y="44" fill="#94a3b8" font-family="monospace" font-size="9">https://' + esc(url) + '</text><rect x="16" y="60" width="180" height="14" rx="2" fill="#3b82f6" opacity="0.85"/><rect x="16" y="82" width="288" height="44" rx="4" fill="#1e293b"/><rect x="26" y="92" width="140" height="8" rx="2" fill="#64748b"/><rect x="26" y="106" width="220" height="8" rx="2" fill="#475569"/>'
+              : '<rect x="12" y="30" width="56" height="138" rx="3" fill="#1e293b"/><text x="78" y="48" fill="#38bdf8" font-family="monospace" font-size="9">def ders("' + esc((studentName || '').split(' ')[0]) + '"):</text><text x="78" y="66" fill="#e2e8f0" font-family="monospace" font-size="9">    for i in range(1, 5):</text><text x="78" y="84" fill="#a7f3d0" font-family="monospace" font-size="9">        print("' + esc(pcId) + ' hazir")</text><rect x="78" y="122" width="226" height="46" rx="3" fill="#020617"/><text x="86" y="138" fill="#4ade80" font-family="monospace" font-size="8.5">&gt; python3 main.py [' + esc(pcId) + ']</text>') +
+            '<rect width="320" height="14" y="166" fill="#0f172a" opacity="0.9"/><text x="10" y="176" fill="#94a3b8" font-family="monospace" font-size="8">' + esc(pcId) + ' · ' + esc(studentName) + '</text></svg>';
+          return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+        }
+
+        function createDefaultState() {
+          var computers = [];
+          for (var i = 0; i < 24; i++) {
+            var n = i + 1;
+            var pad = n < 10 ? '0' + n : '' + n;
+            computers.push({
+              id: 'PC-' + pad,
+              deskNumber: n,
+              name: 'Masa ' + pad,
+              ip: '192.168.1.' + (101 + i),
+              mac: '00:1B:44:11:3A:' + (101 + i).toString(16).toUpperCase(),
+              hostname: 'LAB-PC' + pad,
+              studentName: '',
+              studentNo: '',
+              os: i % 3 === 2 ? 'Pardus 23' : 'Windows 11 Edu',
+              activeApp: 'Bağlantı bekleniyor',
+              activeUrl: '',
+              cpuPercent: 0,
+              ramPercent: 0,
+              status: 'offline',
+              connectionType: 'unconnected',
+              muted: false,
+              internetOverride: null,
+              lockMessage: 'Ekran öğretmen tarafından kilitlendi. Lütfen dinleyiniz.',
+              lastMessage: null,
+              lastSeen: '',
+              screenFrame: null,
+              remoteCursor: null
+            });
+          }
+          return {
+            classroomName: 'BT Laboratuvarı - 1',
+            teacherName: 'Bilişim Öğretmeni',
+            computers: computers,
+            internetPolicy: {
+              mode: 'blacklist',
+              blacklist: ['youtube.com', 'instagram.com', 'tiktok.com', 'poki.com', 'roblox.com', 'discord.com'],
+              whitelist: ['eba.gov.tr', 'scratch.mit.edu', 'code.org', 'docs.python.org', 'w3schools.com'],
+              updatedAt: new Date().toISOString()
+            },
+            assignments: [
+              {
+                id: 'asg-python-01',
+                title: 'Python Döngüler ve Koşullar Uygulaması',
+                description: 'Ekli şablon Python dosyasını indirin, fonksiyonu kullanıcıdan alınan sayıya göre güncelleyip teslim edin.',
+                dueTime: 'Ders Sonu (15:30)',
+                targetComputerIds: [],
+                attachment: { id: 'seed-python-donguler', name: 'donguler_uygulama.py', mimeType: 'text/x-python', size: 328 },
+                createdAt: new Date().toISOString(),
+                submissions: []
+              }
+            ],
+            broadcast: { active: false, title: 'Öğretmen Ekranı Paylaşımı', message: '', imageData: null, urlToShow: null, targetComputerIds: [] },
+            discoveryConfig: { subnetPrefix: '192.168.1.', startOctet: 101, endOctet: 125, autoAcceptNewClients: true, udpDiscoveryPort: 41234, serverPort: 3000 },
+            networkInterfaces: [{ name: 'GitHub Pages / Statik Mod', address: '192.168.1.10', netmask: '255.255.255.0', cidr: '192.168.1.10/24' }],
+            virtualLabActive: false
+          };
+        }
+
+        function ensureStarterFile() {
+          try {
+            var raw = localStorage.getItem(FILES_KEY);
+            var files = raw ? JSON.parse(raw) : {};
+            if (!files['seed-python-donguler']) {
+              var code = '# BT Sınıfı Uygulama Ödevi\ndef cift_sayilar(sinir):\n    return [s for s in range(1, sinir + 1) if s % 2 == 0]\n\nprint(cift_sayilar(20))\n';
+              files['seed-python-donguler'] = {
+                meta: { id: 'seed-python-donguler', name: 'donguler_uygulama.py', mimeType: 'text/x-python', size: code.length },
+                dataUrl: 'data:text/x-python;charset=utf-8,' + encodeURIComponent(code)
+              };
+              localStorage.setItem(FILES_KEY, JSON.stringify(files));
+            }
+          } catch (e) {}
+        }
+        ensureStarterFile();
+
+        function loadState() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              var p = JSON.parse(raw);
+              if (p && Array.isArray(p.computers) && p.internetPolicy && Array.isArray(p.assignments)) return p;
+            }
+          } catch (e) {}
+          var def = createDefaultState();
+          saveState(def);
+          return def;
+        }
+
+        function saveState(s) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+          } catch (e) {}
+        }
+
+        var params = new URLSearchParams(window.location.search);
+        var isStudentParam = params.get('rol') === 'ogrenci';
+        var requestedPc = params.get('pc') || '';
+
+        var ui = {
+          role: isStudentParam ? 'student' : 'teacher',
+          tab: 'monitors',
+          sidebarOpen: false,
+          selectedIds: [],
+          filter: 'all',
+          search: '',
+          viewMode: 'grid-4',
+          promptPanel: null,
+          inspectedPcId: null,
+          broadcastOpen: false,
+          selectedAsgId: 'asg-python-01',
+          previewModal: null,
+          scanResults: null,
+          studentName: 'Öğrenci',
+          studentNo: '101',
+          studentPcId: requestedPc || 'PC-01',
+          studentUrl: 'eba.gov.tr',
+          studentCode: '# Python Çalışma Alanı\nfor i in range(1, 6):\n    print("BT Sınıfı:", i)\n',
+          studentToast: '',
+          studentMuted: false,
+          studentRemoteCursor: null,
+          submittedFiles: {},
+          desktopSharing: false
+        };
+
+        var state = loadState();
+        var channel = null;
+        try {
+          if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel(CHANNEL_NAME);
+        } catch (e) {}
+
+        function syncSaveAndBroadcast() {
+          saveState(state);
+          if (channel) {
+            try { channel.postMessage({ type: 'lab:snapshot', payload: state }); } catch (e) {}
+          }
+        }
+
+        if (channel) {
+          channel.onmessage = function (ev) {
+            var msg = ev.data;
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'lab:snapshot') {
+              state = msg.payload;
+              saveState(state);
+              render();
+            } else if (msg.type === 'student:frame' && ui.role === 'teacher') {
+              var p = msg.payload || {};
+              state.computers = state.computers.map(function (c) {
+                if (c.id !== p.pcId) return c;
+                return Object.assign({}, c, {
+                  studentName: p.studentName || c.studentName,
+                  activeApp: p.activeApp || c.activeApp,
+                  activeUrl: p.activeUrl || c.activeUrl,
+                  screenFrame: p.screenFrame || c.screenFrame,
+                  status: state.broadcast.active ? 'broadcast' : (c.status === 'locked' ? 'locked' : 'online'),
+                  connectionType: 'real-browser',
+                  cpuPercent: 14,
+                  ramPercent: 32
+                });
+              });
+              saveState(state);
+              render();
+            } else if (msg.type === 'teacher:command' && ui.role === 'student') {
+              var cmd = msg.payload || {};
+              var all = !cmd.targetIds || cmd.targetIds.length === 0;
+              if (!all && cmd.targetIds.indexOf(ui.studentPcId) === -1) return;
+              if (cmd.command === 'message') ui.studentToast = cmd.message || '';
+              if (cmd.command === 'mute') ui.studentMuted = true;
+              if (cmd.command === 'unmute') ui.studentMuted = false;
+              if (cmd.command === 'open-url' && cmd.url) ui.studentUrl = cmd.url.replace(/^https?:\/\//, '');
+              state = loadState();
+              render();
+            }
+          };
+        }
+
+        function checkUrlPolicy(rawUrl, pcId) {
+          var pc = state.computers.find(function (c) { return c.id === pcId; });
+          var mode = (pc && pc.internetOverride) ? pc.internetOverride : state.internetPolicy.mode;
+          if (mode === 'unrestricted') return { ok: true };
+          if (mode === 'blocked') return { ok: false, reason: 'Öğretmen tüm sınıf için interneti kapattı.' };
+          var host = (rawUrl || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+          if (!host) return { ok: true };
+          if (mode === 'blacklist') {
+            var bad = state.internetPolicy.blacklist.some(function (d) { return host === d || host.endsWith('.' + d); });
+            return bad ? { ok: false, reason: '"' + host + '" adresi öğretmen kara listesinde engellendi.' } : { ok: true };
+          }
+          if (mode === 'whitelist') {
+            var good = state.internetPolicy.whitelist.some(function (d) { return host === d || host.endsWith('.' + d); });
+            return good ? { ok: true } : { ok: false, reason: 'Sınav modu aktif: "' + host + '" izinli siteler listesinde değil.' };
+          }
+          return { ok: true };
+        }
+
+        function toggleVirtualLab(active) {
+          state.virtualLabActive = active;
+          state.computers = state.computers.map(function (pc, idx) {
+            if (pc.connectionType === 'real-browser') return pc;
+            if (!active) {
+              return Object.assign({}, pc, {
+                status: 'offline', connectionType: 'unconnected', screenFrame: null,
+                cpuPercent: 0, ramPercent: 0, activeApp: 'Bağlantı bekleniyor'
+              });
+            }
+            var s = SAMPLES[idx % SAMPLES.length];
+            return Object.assign({}, pc, {
+              studentName: s.name, studentNo: s.no, os: s.os, activeApp: s.app, activeUrl: s.url,
+              cpuPercent: 12 + ((idx * 7) % 36), ramPercent: 32 + ((idx * 5) % 34),
+              status: state.broadcast.active ? 'broadcast' : 'online',
+              connectionType: 'virtual-lab',
+              screenFrame: buildSvgMonitor(pc.id, s.name, s.app, s.url)
+            });
+          });
+          syncSaveAndBroadcast();
+          render();
+        }
+
+        function runCommand(targetIds, command, extra) {
+          var all = !targetIds || targetIds.length === 0;
+          state.computers = state.computers.map(function (pc) {
+            if (!all && targetIds.indexOf(pc.id) === -1) return pc;
+            if (command === 'lock') {
+              return Object.assign({}, pc, {
+                status: pc.status === 'offline' ? 'offline' : 'locked',
+                lockMessage: (extra && extra.message) || 'Ekran öğretmen tarafından kilitlendi.'
+              });
+            }
+            if (command === 'unlock') {
+              return Object.assign({}, pc, { status: pc.status === 'offline' ? 'offline' : 'online' });
+            }
+            if (command === 'mute') return Object.assign({}, pc, { muted: true });
+            if (command === 'unmute') return Object.assign({}, pc, { muted: false });
+            if (command === 'message') return Object.assign({}, pc, { lastMessage: (extra && extra.message) || '' });
+            if (command === 'open-url') {
+              var u = (extra && extra.url) || '';
+              var app = 'Chrome · ' + u;
+              return Object.assign({}, pc, {
+                activeUrl: u, activeApp: app,
+                screenFrame: pc.status !== 'offline' ? buildSvgMonitor(pc.id, pc.studentName || pc.name, app, u) : pc.screenFrame
+              });
+            }
+            if (command === 'restart' || command === 'shutdown') {
+              return Object.assign({}, pc, {
+                status: 'offline', screenFrame: null,
+                activeApp: command === 'restart' ? 'Yeniden başlatılıyor...' : 'Kapatıldı'
+              });
+            }
+            return pc;
+          });
+          syncSaveAndBroadcast();
+          if (channel) {
+            try { channel.postMessage({ type: 'teacher:command', payload: Object.assign({ targetIds: targetIds, command: command }, extra || {}) }); } catch (e) {}
+          }
+          render();
+        }
+
+        function downloadBlob(filename, content, mime) {
+          var blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        function downloadStoredFile(fileMeta) {
+          try {
+            var files = JSON.parse(localStorage.getItem(FILES_KEY) || '{}');
+            var rec = files[fileMeta.id];
+            if (!rec) return;
+            var a = document.createElement('a');
+            a.href = rec.dataUrl;
+            a.download = rec.meta.name;
+            a.click();
+          } catch (e) {}
+        }
+
+        function saveUploadedFile(file, cb) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var id = 'file-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+            var meta = { id: id, name: file.name, mimeType: file.type || 'text/plain', size: file.size };
+            try {
+              var files = JSON.parse(localStorage.getItem(FILES_KEY) || '{}');
+              files[id] = { meta: meta, dataUrl: String(reader.result) };
+              localStorage.setItem(FILES_KEY, JSON.stringify(files));
+            } catch (e) {}
+            cb(meta);
+          };
+          reader.readAsDataURL(file);
+        }
+
+        function renderStudentView() {
+          var pc = state.computers.find(function (c) { return c.id === ui.studentPcId; }) || state.computers[0];
+          var policyCheck = checkUrlPolicy(ui.studentUrl, ui.studentPcId);
+          var isLocked = pc && pc.status === 'locked';
+          var isBroadcast = state.broadcast && state.broadcast.active &&
+            (!state.broadcast.targetComputerIds.length || state.broadcast.targetComputerIds.indexOf(ui.studentPcId) !== -1);
+
+          var html = '<div style="min-height:100vh;background:var(--bg);">';
+          html += '<header class="topbar" style="height:auto;padding:12px 24px;flex-wrap:wrap;">';
+          html += '<div style="display:flex;align-items:center;gap:12px;">';
+          if (!isStudentParam) {
+            html += '<button class="btn" id="btn-exit-student">Öğretmen Paneline Dön</button>';
+          }
+          html += '<div><div style="font-size:14px;font-weight:600;">BT Öğrenci İstasyonu — ' + esc(ui.studentPcId) + '</div>';
+          html += '<div class="mono" style="font-size:11px;color:var(--text-muted);">Bağlı · IP: ' + esc(pc ? pc.ip : 'Otomatik') + (ui.studentMuted ? ' · Ses Susturuldu' : '') + '</div></div></div>';
+          html += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">';
+          html += '<input class="input" id="inp-stu-name" style="width:140px;" value="' + esc(ui.studentName) + '" placeholder="Ad Soyad" />';
+          html += '<input class="input mono" id="inp-stu-no" style="width:72px;" value="' + esc(ui.studentNo) + '" placeholder="No" />';
+          html += '<button class="btn btn-primary" id="btn-stu-share">' + (ui.desktopSharing ? 'Paylaşımı Durdur' : 'Gerçek Masaüstünü Paylaş') + '</button>';
+          html += '</div></header>';
+
+          if (ui.studentToast) {
+            html += '<div style="max-width:1160px;margin:16px auto 0;padding:0 24px;"><div class="card" style="padding:12px 16px;background:#eff6ff;border-color:#bfdbfe;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#1e3a8a;">';
+            html += '<span><strong>Öğretmen Mesajı:</strong> ' + esc(ui.studentToast) + '</span>';
+            html += '<button class="btn" id="btn-close-toast" style="padding:4px 10px;">Tamam</button></div></div>';
+          }
+
+          html += '<main style="max-width:1160px;margin:0 auto;padding:24px;" class="grid-12">';
+          html += '<div class="col-7" style="display:flex;flex-direction:column;gap:20px;">';
+          html += '<div class="card" style="padding:20px;">';
+          html += '<div style="display:flex;justify-content:space-between;align-items:center;"><h2 style="margin:0;font-size:14px;">Ders Web Tarayıcısı</h2><span style="font-size:12px;color:var(--text-muted);">Politika: ' + esc(state.internetPolicy.mode) + '</span></div>';
+          html += '<form id="form-stu-url" style="display:flex;gap:8px;margin-top:12px;">';
+          html += '<input class="input mono" id="inp-stu-url" value="' + esc(ui.studentUrl) + '" placeholder="eba.gov.tr veya youtube.com" />';
+          html += '<button type="submit" class="btn btn-dark">Git</button></form>';
+          html += '<div style="margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:8px;background:#f8fafc;font-size:12px;">';
+          if (policyCheck.ok) {
+            html += '<div class="mono" style="color:#15803d;font-weight:600;">Erişim Açık: https://' + esc(ui.studentUrl) + '</div><div style="color:#475569;margin-top:4px;">Öğretmeninizin internet politikası bu siteye erişime izin veriyor.</div>';
+          } else {
+            html += '<div style="color:#b91c1c;font-weight:600;">Erişim Engellendi</div><div style="color:#991b1b;margin-top:4px;">' + esc(policyCheck.reason) + '</div>';
+          }
+          html += '</div></div>';
+
+          html += '<div class="card" style="padding:20px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h2 style="margin:0;font-size:14px;">Ders Kod ve Çalışma Editörü</h2><span style="font-size:12px;color:var(--text-muted);">Öğretmene canlı aktarılır</span></div>';
+          html += '<textarea id="txt-stu-code" rows="10" class="textarea mono" style="background:#020617;color:#f1f5f9;">' + esc(ui.studentCode) + '</textarea></div>';
+          html += '</div>';
+
+          html += '<div class="col-5"><div class="card">';
+          html += '<div style="padding:16px 20px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;">Öğretmenden Gelen Ödevler (' + state.assignments.length + ')</div>';
+          if (!state.assignments.length) {
+            html += '<div style="padding:28px;text-align:center;font-size:12px;color:var(--text-muted);">Henüz atanmış ödev yok.</div>';
+          } else {
+            state.assignments.forEach(function (asg) {
+              html += '<div style="padding:18px 20px;border-bottom:1px solid #f1f5f9;">';
+              html += '<div style="font-size:14px;font-weight:600;">' + esc(asg.title) + '</div>';
+              html += '<div style="font-size:12px;color:#475569;margin-top:4px;">' + esc(asg.description) + '</div>';
+              html += '<div class="mono" style="font-size:11px;color:#94a3b8;margin-top:4px;">Teslim: ' + esc(asg.dueTime) + '</div>';
+              if (asg.attachment) {
+                html += '<div style="margin-top:10px;"><button class="btn" data-dl-file="' + esc(asg.attachment.id) + '">Ödev Dosyasını İndir (' + esc(asg.attachment.name) + ')</button></div>';
+              }
+              html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">';
+              html += '<label class="btn btn-primary" style="cursor:pointer;">Dosya Seç ve Teslim Et<input type="file" data-submit-file="' + esc(asg.id) + '" style="display:none;" /></label>';
+              html += '<button class="btn" data-submit-code="' + esc(asg.id) + '">Editör Kodunu Teslim Et</button>';
+              html += '</div>';
+              if (ui.submittedFiles[asg.id]) {
+                html += '<div style="margin-top:8px;font-size:12px;font-weight:600;color:#15803d;">Teslim edildi: ' + esc(ui.submittedFiles[asg.id]) + '</div>';
+              }
+              html += '</div>';
+            });
+          }
+          html += '</div></div></main>';
+
+          if (isBroadcast) {
+            html += '<div class="fullscreen-overlay"><div style="color:#60a5fa;font-size:12px;font-weight:600;">ÖĞRETMEN EKRAN YAYINI</div><h2 style="margin:8px 0;">' + esc(state.broadcast.title) + '</h2><p style="color:#cbd5e1;max-width:560px;font-size:14px;">' + esc(state.broadcast.message) + '</p>';
+            if (state.broadcast.imageData) html += '<img src="' + esc(state.broadcast.imageData) + '" style="max-height:65vh;max-width:90vw;border-radius:10px;border:1px solid #334155;margin-top:16px;" />';
+            if (state.broadcast.urlToShow) html += '<p class="mono" style="color:#93c5fd;font-size:12px;margin-top:12px;">' + esc(state.broadcast.urlToShow) + '</p>';
+            html += '</div>';
+          }
+          if (isLocked) {
+            html += '<div class="fullscreen-overlay"><h2 style="font-size:24px;margin:0 0 8px;">Ekran Öğretmen Tarafından Kilitlendi</h2><p style="color:#cbd5e1;max-width:460px;font-size:14px;">' + esc(pc.lockMessage) + '</p></div>';
+          }
+          html += '</div>';
+
+          document.getElementById('app').innerHTML = html;
+          bindStudentEvents();
+        }
+
+        function renderMonitorsTab() {
+          var total = state.computers.length;
+          var online = state.computers.filter(function (c) { return c.status !== 'offline'; }).length;
+          var locked = state.computers.filter(function (c) { return c.status === 'locked'; }).length;
+          var totalSubs = state.assignments.reduce(function (a, b) { return a + b.submissions.length; }, 0);
+          var modeLabels = { unrestricted: 'Serbest Erişim', blacklist: 'Kara Liste Aktif', whitelist: 'Sınav Modu', blocked: 'İnternet Kesik' };
+
+          var filtered = state.computers.filter(function (pc) {
+            if (ui.filter !== 'all' && pc.status !== ui.filter) return false;
+            var q = ui.search.trim().toLowerCase();
+            if (!q) return true;
+            return pc.id.toLowerCase().indexOf(q) !== -1 ||
+              pc.name.toLowerCase().indexOf(q) !== -1 ||
+              pc.ip.toLowerCase().indexOf(q) !== -1 ||
+              pc.studentName.toLowerCase().indexOf(q) !== -1;
+          });
+
+          var html = '';
+          html += '<div class="summary-strip">';
+          html += '<div class="summary-cell"><p class="summary-label">Bağlı Bilgisayarlar</p><p class="summary-val mono">' + online + ' / ' + total + '</p><p class="summary-sub">' + (online > 0 ? 'Otomatik IP ile aktif' : 'İstemci bağlantısı bekleniyor') + '</p></div>';
+          html += '<div class="summary-cell"><p class="summary-label">Kilitli Ekranlar</p><p class="summary-val mono">' + locked + '</p><p class="summary-sub">Anlık ekran kilidi durumu</p></div>';
+          html += '<div class="summary-cell"><p class="summary-label">İnternet Politikası</p><p class="summary-val" style="font-size:16px;margin-top:8px;">' + esc(modeLabels[state.internetPolicy.mode]) + '</p><p class="summary-sub">Tüm sınıfta eşzamanlı</p></div>';
+          html += '<div class="summary-cell"><p class="summary-label">Toplanan Ödev Teslimi</p><p class="summary-val mono">' + totalSubs + '</p><p class="summary-sub">Gerçek zamanlı dosya alımı</p></div>';
+          html += '</div>';
+
+          if (online === 0) {
+            html += '<div class="card banner"><div><div style="font-size:14px;font-weight:600;">' + total + ' BT sınıfı masası otomatik IP bağlantısı bekliyor</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Öğrenci penceresi açarak gerçek bağlantı test edebilir veya tüm sınıfı görmek için 24 sanal masa başlatabilirsiniz.</div></div>';
+            html += '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" id="btn-banner-student">Öğrenci Penceresi Aç</button><button class="btn btn-primary" id="btn-banner-virtual">24 Sanal Masa Bağla (Sınıf Testi)</button></div></div>';
+          }
+
+          html += '<div class="card toolbar"><div class="toolbar-row">';
+          html += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">';
+          html += '<div class="seg-group">';
+          [{ id: 'all', lbl: 'Tümü (' + total + ')' }, { id: 'online', lbl: 'Çevrimiçi' }, { id: 'locked', lbl: 'Kilitli' }, { id: 'offline', lbl: 'Çevrimdışı' }].forEach(function (t) {
+            html += '<button class="seg-btn ' + (ui.filter === t.id ? 'active' : '') + '" data-filter="' + t.id + '">' + t.lbl + '</button>';
+          });
+          html += '</div>';
+          html += '<input class="input" id="inp-search-pc" style="width:220px;" value="' + esc(ui.search) + '" placeholder="Masa, öğrenci veya IP ara..." />';
+          html += '</div>';
+
+          html += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">';
+          if (state.virtualLabActive) {
+            html += '<button class="btn btn-amber-soft" id="btn-stop-virtual">Sanal Masaları Kapat</button>';
+          }
+          html += '<button class="btn" id="btn-add-pc">+ Masa Ekle</button>';
+          html += '<div class="seg-group">';
+          html += '<button class="seg-btn ' + (ui.viewMode === 'grid-4' ? 'active' : '') + '" data-view="grid-4">4 Sütun</button>';
+          html += '<button class="seg-btn ' + (ui.viewMode === 'grid-5' ? 'active' : '') + '" data-view="grid-5">5 Sütun</button>';
+          html += '<button class="seg-btn ' + (ui.viewMode === 'list' ? 'active' : '') + '" data-view="list">Liste</button>';
+          html += '</div></div></div>';
+
+          html += '<div class="toolbar-row" style="border-top:1px solid #f1f5f9;padding-top:12px;">';
+          html += '<div style="display:flex;align-items:center;gap:8px;"><button class="btn" id="btn-select-all">' + (ui.selectedIds.length ? ui.selectedIds.length + ' Masa Seçili' : 'Tümünü Seç') + '</button>';
+          if (ui.selectedIds.length) html += '<button class="btn" id="btn-clear-sel">Temizle</button>';
+          html += '</div>';
+          html += '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+          html += '<button class="btn btn-dark" data-batch="lock">' + (ui.selectedIds.length ? 'Seçilenleri Kilitle' : 'Sınıfı Kilitle') + '</button>';
+          html += '<button class="btn" data-batch="unlock">Kilidi Aç</button>';
+          html += '<button class="btn" id="btn-prompt-msg">Mesaj Gönder</button>';
+          html += '<button class="btn" id="btn-prompt-url">Site Açtır</button>';
+          html += '<button class="btn" data-batch="mute">Sustur</button>';
+          html += '<button class="btn" data-batch="restart">Yeniden Başlat</button>';
+          html += '</div></div>';
+
+          if (ui.promptPanel) {
+            html += '<form id="form-batch-prompt" style="display:flex;gap:8px;border-top:1px solid #f1f5f9;padding-top:12px;">';
+            html += '<input class="input" id="inp-batch-prompt" value="' + (ui.promptPanel === 'url' ? 'https://eba.gov.tr' : '') + '" placeholder="' + (ui.promptPanel === 'url' ? 'Açılacak web adresi...' : 'Öğrencilere gönderilecek mesaj...') + '" />';
+            html += '<button type="submit" class="btn btn-primary">Gönder</button>';
+            html += '<button type="button" class="btn" id="btn-cancel-prompt">İptal</button></form>';
+          }
+          html += '</div>';
+
+          if (!filtered.length) {
+            html += '<div class="card" style="padding:48px;text-align:center;color:var(--text-muted);font-size:13px;">Aramanıza uygun bilgisayar bulunamadı.</div>';
+          } else if (ui.viewMode === 'list') {
+            html += '<div class="card" style="overflow-x:auto;"><table><thead><tr><th>Seç</th><th>Masa</th><th>Öğrenci</th><th>IP Adresi</th><th>Durum</th><th>Aktif Uygulama</th><th style="text-align:right;">İşlem</th></tr></thead><tbody>';
+            filtered.forEach(function (pc) {
+              var sel = ui.selectedIds.indexOf(pc.id) !== -1;
+              var stLbl = pc.status === 'online' ? 'Çevrimiçi' : pc.status === 'locked' ? 'Kilitli' : pc.status === 'broadcast' ? 'Ekran Yayını' : 'Çevrimdışı';
+              html += '<tr><td><input type="checkbox" data-sel="' + esc(pc.id) + '" ' + (sel ? 'checked' : '') + ' /></td>';
+              html += '<td class="mono" style="font-weight:600;">' + esc(pc.id) + '</td><td>' + esc(pc.studentName || '—') + '</td>';
+              html += '<td class="mono">' + esc(pc.ip) + '</td><td class="status-' + pc.status + '">' + stLbl + '</td>';
+              html += '<td>' + esc(pc.activeApp) + '</td><td style="text-align:right;"><button class="btn" data-inspect="' + esc(pc.id) + '">Kontrol Et</button></td></tr>';
+            });
+            html += '</tbody></table></div>';
+          } else {
+            html += '<div class="' + (ui.viewMode === 'grid-5' ? 'pc-grid-5' : 'pc-grid-4') + '">';
+            filtered.forEach(function (pc) {
+              var sel = ui.selectedIds.indexOf(pc.id) !== -1;
+              var stLbl = pc.status === 'online' ? 'Çevrimiçi' : pc.status === 'locked' ? 'Kilitli' : pc.status === 'broadcast' ? 'Yayın' : 'Çevrimdışı';
+              html += '<div class="pc-card ' + (sel ? 'selected' : '') + '">';
+              html += '<div class="pc-head"><div class="pc-head-left"><input type="checkbox" data-sel="' + esc(pc.id) + '" ' + (sel ? 'checked' : '') + ' /><span class="mono" style="font-size:12px;font-weight:600;">' + esc(pc.id) + '</span><span class="pc-name">' + esc(pc.studentName || pc.name) + '</span></div>';
+              html += '<span class="status-' + pc.status + '">' + stLbl + '</span></div>';
+              html += '<button type="button" class="monitor-box" data-inspect="' + esc(pc.id) + '">';
+              if (pc.status === 'offline') {
+                html += '<div class="monitor-empty"><div class="mono">' + esc(pc.ip) + '</div><div style="margin-top:4px;font-size:10px;">Bağlantı bekleniyor</div></div>';
+              } else if (pc.screenFrame) {
+                html += '<img src="' + esc(pc.screenFrame) + '" alt="' + esc(pc.id) + '" />';
+              } else {
+                html += '<div class="monitor-empty">' + esc(pc.activeApp) + '</div>';
+              }
+              if (pc.status === 'locked') html += '<div class="monitor-overlay"><strong>Ekran Kilitli</strong></div>';
+              if (pc.status === 'broadcast') html += '<div class="monitor-overlay" style="background:rgba(30,58,138,0.78);"><strong>Öğretmen Ekranı İzleniyor</strong></div>';
+              html += '<div class="monitor-hover"><span>' + esc(pc.activeApp) + '</span><span style="color:#93c5fd;font-weight:600;">Kontrol Et</span></div>';
+              html += '</button>';
+              html += '<div class="pc-foot"><span class="mono">' + esc(pc.ip) + ' · %' + pc.cpuPercent + ' CPU</span>';
+              html += '<button class="btn" style="padding:3px 8px;font-size:11px;" data-toggle-lock="' + esc(pc.id) + '">' + (pc.status === 'locked' ? 'Aç' : 'Kilitle') + '</button></div>';
+              html += '</div>';
+            });
+            html += '</div>';
+          }
+          return html;
+        }
+
+        function renderAssignmentsTab() {
+          var activeAsg = state.assignments.find(function (a) { return a.id === ui.selectedAsgId; }) || state.assignments[0] || null;
+          var html = '<div class="grid-12">';
+          html += '<div class="col-5" style="display:flex;flex-direction:column;gap:20px;">';
+          html += '<form id="form-new-asg" class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px;">';
+          html += '<div style="font-size:14px;font-weight:600;">Yeni Ödev / Dosya Gönder</div>';
+          html += '<div><label style="font-size:12px;font-weight:500;">Ödev Başlığı</label><input class="input" id="inp-asg-title" style="margin-top:4px;" placeholder="Örn: HTML/CSS Sayfa Tasarımı" /></div>';
+          html += '<div><label style="font-size:12px;font-weight:500;">Açıklama</label><textarea class="textarea" id="inp-asg-desc" rows="3" style="margin-top:4px;" placeholder="Öğrencilere yönerge yazın..."></textarea></div>';
+          html += '<div class="grid-2" style="gap:10px;"><div><label style="font-size:12px;font-weight:500;">Teslim Zamanı</label><input class="input" id="inp-asg-due" style="margin-top:4px;" value="Ders Sonu (15:30)" /></div>';
+          html += '<div><label style="font-size:12px;font-weight:500;">Dosya Ekle</label><input type="file" id="inp-asg-file" style="margin-top:6px;font-size:11px;width:100%;" /></div></div>';
+          html += '<button type="submit" class="btn btn-primary">Ödevi Sınıfa Gönder</button></form>';
+
+          html += '<div class="card"><div style="padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;">Gönderilen Ödevler (' + state.assignments.length + ')</div>';
+          state.assignments.forEach(function (a) {
+            var act = activeAsg && activeAsg.id === a.id;
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid #f1f5f9;background:' + (act ? '#eff6ff' : '#fff') + ';">';
+            html += '<button type="button" data-pick-asg="' + esc(a.id) + '" style="border:0;background:transparent;text-align:left;flex:1;padding:0;"><div style="font-size:12px;font-weight:600;color:var(--text);">' + esc(a.title) + '</div><div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:2px;">' + a.submissions.length + ' teslim · ' + esc(a.dueTime) + '</div></button>';
+            html += '<button class="btn" data-del-asg="' + esc(a.id) + '" style="padding:4px 8px;color:#b91c1c;">Sil</button></div>';
+          });
+          html += '</div></div>';
+
+          html += '<div class="col-7"><div class="card">';
+          if (!activeAsg) {
+            html += '<div style="padding:48px;text-align:center;color:var(--text-muted);font-size:13px;">Ödev seçin veya yeni ödev gönderin.</div>';
+          } else {
+            html += '<div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><h2 style="margin:0;font-size:15px;">' + esc(activeAsg.title) + '</h2><p style="margin:4px 0 0;font-size:12px;color:#475569;">' + esc(activeAsg.description) + '</p></div>';
+            if (activeAsg.attachment) html += '<button class="btn" data-dl-file="' + esc(activeAsg.attachment.id) + '">' + esc(activeAsg.attachment.name) + '</button>';
+            html += '</div><div style="overflow-x:auto;"><table><thead><tr><th>Masa</th><th>Öğrenci</th><th>Durum</th><th>Teslim Dosyası</th><th>Not</th><th style="text-align:right;">İşlem</th></tr></thead><tbody>';
+            state.computers.forEach(function (pc) {
+              var sub = activeAsg.submissions.find(function (s) { return s.computerId === pc.id; });
+              html += '<tr><td class="mono" style="font-weight:600;">' + esc(pc.id) + '</td><td>' + esc((sub && sub.studentName) || pc.studentName || '—') + '</td>';
+              html += '<td>' + (sub ? '<span style="color:#15803d;font-weight:600;">Teslim Edildi</span>' : '<span style="color:#94a3b8;">Bekleniyor</span>') + '</td>';
+              html += '<td class="mono">' + (sub ? esc(sub.file.name) + ' (' + fmtBytes(sub.file.size) + ')' : '—') + '</td>';
+              html += '<td>' + (sub ? '<input class="input mono" style="width:58px;padding:4px 6px;" data-grade-sub="' + esc(sub.id) + '" value="' + esc(sub.grade || '') + '" placeholder="100" />' : '—') + '</td>';
+              html += '<td style="text-align:right;">' + (sub ? '<button class="btn" style="padding:4px 8px;margin-right:4px;" data-prev-file="' + esc(sub.file.id) + '">İncele</button><button class="btn btn-primary" style="padding:4px 8px;" data-dl-file="' + esc(sub.file.id) + '">İndir</button>' : '—') + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+          }
+          html += '</div></div></div>';
+          return html;
+        }
+
+        function renderInternetTab() {
+          var modes = [
+            { id: 'unrestricted', t: 'Serbest Erişim', d: 'Tüm web sitelerine erişim açık.' },
+            { id: 'blacklist', t: 'Kara Liste (Yasaklı Siteler)', d: 'Seçilen sosyal medya veya oyun siteleri engellenir.' },
+            { id: 'whitelist', t: 'Beyaz Liste (Sınav Modu)', d: 'Yalnızca izinli eğitim siteleri açık kalır.' },
+            { id: 'blocked', t: 'İnterneti Tamamen Kes', d: 'Dış internet kapanır, yalnızca yerel ödev paylaşımı çalışır.' }
+          ];
+          var html = '<div style="display:flex;flex-direction:column;gap:20px;">';
+          html += '<div class="card" style="padding:20px;"><h2 style="margin:0;font-size:15px;">Sınıf Geneli İnternet Kısıtlama Modu</h2>';
+          html += '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px;">';
+          modes.forEach(function (m) {
+            var act = state.internetPolicy.mode === m.id;
+            html += '<button class="card" data-net-mode="' + m.id + '" style="padding:14px;text-align:left;border-color:' + (act ? 'var(--primary)' : 'var(--border)') + ';background:' + (act ? '#eff6ff' : '#fff') + ';">';
+            html += '<div style="font-size:13px;font-weight:600;color:var(--text);">' + m.t + '</div><div style="font-size:12px;color:#475569;margin-top:6px;">' + m.d + '</div></button>';
+          });
+          html += '</div></div>';
+
+          html += '<div class="grid-2">';
+          html += '<div class="card" style="padding:20px;"><h3 style="margin:0;font-size:14px;">Kara Liste (' + state.internetPolicy.blacklist.length + ')</h3>';
+          html += '<form id="form-add-bl" style="display:flex;gap:8px;margin-top:12px;"><input class="input mono" id="inp-bl" placeholder="ör. roblox.com" /><button class="btn btn-dark" type="submit">Engelle</button></form>';
+          html += '<div style="margin-top:12px;">';
+          state.internetPolicy.blacklist.forEach(function (d) {
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;"><span class="mono" style="font-size:12px;">' + esc(d) + '</span><button class="btn" style="padding:3px 8px;" data-rm-bl="' + esc(d) + '">Kaldır</button></div>';
+          });
+          html += '</div></div>';
+
+          html += '<div class="card" style="padding:20px;"><h3 style="margin:0;font-size:14px;">Beyaz Liste — İzinliler (' + state.internetPolicy.whitelist.length + ')</h3>';
+          html += '<form id="form-add-wl" style="display:flex;gap:8px;margin-top:12px;"><input class="input mono" id="inp-wl" placeholder="ör. eba.gov.tr" /><button class="btn btn-primary" type="submit">İzin Ver</button></form>';
+          html += '<div style="margin-top:12px;">';
+          state.internetPolicy.whitelist.forEach(function (d) {
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;"><span class="mono" style="font-size:12px;">' + esc(d) + '</span><button class="btn" style="padding:3px 8px;" data-rm-wl="' + esc(d) + '">Kaldır</button></div>';
+          });
+          html += '</div></div></div>';
+
+          html += '<div class="card"><div style="padding:14px 18px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600;">Masa Bazlı İnternet İstisnaları</div>';
+          html += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));">';
+          state.computers.forEach(function (pc) {
+            html += '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #f1f5f9;border-right:1px solid #f1f5f9;">';
+            html += '<div><div class="mono" style="font-size:12px;font-weight:600;">' + esc(pc.id) + '</div><div class="mono" style="font-size:11px;color:var(--text-muted);">' + esc(pc.ip) + '</div></div>';
+            html += '<select class="select" style="width:140px;" data-pc-policy="' + esc(pc.id) + '">';
+            html += '<option value="inherit" ' + (!pc.internetOverride ? 'selected' : '') + '>Varsayılan</option>';
+            html += '<option value="unrestricted" ' + (pc.internetOverride === 'unrestricted' ? 'selected' : '') + '>Serbest</option>';
+            html += '<option value="blacklist" ' + (pc.internetOverride === 'blacklist' ? 'selected' : '') + '>Kara Liste</option>';
+            html += '<option value="whitelist" ' + (pc.internetOverride === 'whitelist' ? 'selected' : '') + '>Sınav Modu</option>';
+            html += '<option value="blocked" ' + (pc.internetOverride === 'blocked' ? 'selected' : '') + '>İnterneti Kes</option></select></div>';
+          });
+          html += '</div></div></div>';
+          return html;
+        }
+
+        function renderNetworkTab() {
+          var baseHref = window.location.origin === 'null' ? window.location.href.split('?')[0] : window.location.origin + window.location.pathname;
+          var stuUrl = baseHref + '?rol=ogrenci';
+          var html = '<div style="display:flex;flex-direction:column;gap:20px;">';
+          html += '<div class="grid-2">';
+          html += '<div class="card" style="padding:20px;"><h2 style="margin:0;font-size:14px;">Otomatik IP ve Öğrenci Bağlantı Adresi</h2><p style="font-size:12px;color:#475569;margin-top:6px;">Öğrenci bilgisayarlarında aşağıdaki adresi açtığınızda BroadcastChannel / IP üzerinden öğretmen paneline bağlanır.</p>';
+          html += '<div style="display:flex;gap:8px;margin-top:12px;"><input class="input mono" readonly value="' + esc(stuUrl) + '" /><button class="btn btn-primary" id="btn-net-open-stu">Öğrenci Sekmesi Aç</button></div>';
+          html += '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:12px;color:#475569;">24 bilgisayarı hemen test etmek için:</span>';
+          html += '<button class="btn btn-dark" id="btn-net-virtual">' + (state.virtualLabActive ? 'Sanal Masaları Durdur' : '24 Sanal Masa Bağla') + '</button></div></div>';
+
+          html += '<div class="card" style="padding:20px;"><h2 style="margin:0;font-size:14px;">Gerçek BT Sınıfı İstemci Ajanı (Windows & Pardus)</h2><p style="font-size:12px;color:#475569;margin-top:6px;">Node.js 22+ kurulu sınıf bilgisayarlarında öğretmen sunucu IP adresini UDP üzerinden otomatik bulur.</p>';
+          html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;"><button class="btn btn-dark" id="btn-dl-agent">bt-ogrenci-ajan.mjs</button><button class="btn" id="btn-dl-win">Windows (.bat)</button><button class="btn" id="btn-dl-pardus">Pardus (.sh)</button></div></div>';
+          html += '</div>';
+
+          html += '<div class="card" style="padding:20px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;"><div><h2 style="margin:0;font-size:14px;">IP Aralığı ve Ağ Taraması</h2><p style="font-size:12px;color:var(--text-muted);margin:4px 0 0;">Otomatik IP aralığını belirleyin ve masaları tarayın.</p></div><button class="btn btn-primary" id="btn-scan-ip">Ağı Tara ve Eşleştir</button></div>';
+          html += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px;">';
+          html += '<div><label style="font-size:12px;">Alt Ağ Öneki</label><input class="input mono" id="inp-subnet" value="' + esc(state.discoveryConfig.subnetPrefix) + '" style="margin-top:4px;" /></div>';
+          html += '<div><label style="font-size:12px;">Başlangıç IP Sonu</label><input class="input mono" type="number" id="inp-start-oct" value="' + state.discoveryConfig.startOctet + '" style="margin-top:4px;" /></div>';
+          html += '<div><label style="font-size:12px;">Bitiş IP Sonu</label><input class="input mono" type="number" id="inp-end-oct" value="' + state.discoveryConfig.endOctet + '" style="margin-top:4px;" /></div></div>';
+          if (ui.scanResults) {
+            html += '<div style="margin-top:16px;overflow-x:auto;"><table><thead><tr><th>IP Adresi</th><th>Durum</th><th>Eşleşen Masa</th></tr></thead><tbody>';
+            ui.scanResults.forEach(function (h) {
+              html += '<tr><td class="mono">' + esc(h.ip) + '</td><td>' + (h.ready ? '<span style="color:#15803d;font-weight:600;">Bağlı</span>' : '<span style="color:#94a3b8;">Bekleniyor</span>') + '</td><td class="mono">' + esc(h.pcId || '—') + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+          }
+          html += '</div></div>';
+          return html;
+        }
+
+        function renderModals() {
+          var html = '';
+          if (ui.inspectedPcId) {
+            var pc = state.computers.find(function (c) { return c.id === ui.inspectedPcId; });
+            if (pc) {
+              html += '<div class="modal-backdrop" id="modal-remote"><div class="modal-box" style="max-width:1040px;">';
+              html += '<div class="modal-head"><div><div style="font-size:16px;font-weight:600;">' + esc(pc.id) + ' — ' + esc(pc.name) + ' (' + esc(pc.studentName || 'Öğrenci yok') + ')</div>';
+              html += '<div class="mono" style="font-size:11px;color:var(--text-muted);">' + esc(pc.ip) + ' · ' + esc(pc.os) + ' · ' + esc(pc.activeApp) + '</div></div>';
+              html += '<button class="btn" id="btn-close-remote">Kapat</button></div>';
+              html += '<div class="modal-body grid-12">';
+              html += '<div class="col-8" style="background:#020617;padding:20px;display:flex;flex-direction:column;gap:12px;">';
+              html += '<div id="remote-screen-area" style="position:relative;aspect-ratio:16/9;background:#0f172a;border-radius:8px;overflow:hidden;border:1px solid #1e293b;cursor:crosshair;">';
+              if (pc.status === 'offline') html += '<div class="monitor-empty">Bilgisayar Çevrimdışı (' + esc(pc.ip) + ')</div>';
+              else if (pc.screenFrame) html += '<img src="' + esc(pc.screenFrame) + '" style="width:100%;height:100%;object-fit:contain;" />';
+              if (pc.status === 'locked') html += '<div class="monitor-overlay"><strong>Ekran Kilitli</strong><div style="margin-top:4px;">' + esc(pc.lockMessage) + '</div></div>';
+              if (pc.remoteCursor) html += '<div style="position:absolute;left:' + pc.remoteCursor.x + '%;top:' + pc.remoteCursor.y + '%;transform:translate(-50%,-50%);background:#2563eb;color:#fff;padding:2px 6px;border-radius:4px;font-size:10px;pointer-events:none;">Öğretmen</div>';
+              html += '</div></div>';
+
+              html += '<div class="col-4" style="padding:20px;display:flex;flex-direction:column;gap:14px;border-left:1px solid var(--border);">';
+              html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+              html += '<button class="btn ' + (pc.status === 'locked' ? 'btn-success' : 'btn-danger') + '" id="btn-rm-lock">' + (pc.status === 'locked' ? 'Kilidi Aç' : 'Ekranı Kilitle') + '</button>';
+              html += '<button class="btn" id="btn-rm-mute">' + (pc.muted ? 'Sesi Aç' : 'Sesi Sustur') + '</button>';
+              html += '<button class="btn" id="btn-rm-restart">Yeniden Başlat</button>';
+              html += '<button class="btn btn-danger-soft" id="btn-rm-shutdown">Kapat</button></div>';
+              html += '<div><label style="font-size:12px;font-weight:600;">Site Açtır</label><div style="display:flex;gap:6px;margin-top:6px;"><input class="input mono" id="inp-rm-url" value="' + esc(pc.activeUrl || 'eba.gov.tr') + '" /><button class="btn btn-dark" id="btn-rm-url">Açtır</button></div></div>';
+              html += '<div><label style="font-size:12px;font-weight:600;">Anlık Mesaj</label><div style="display:flex;gap:6px;margin-top:6px;"><input class="input" id="inp-rm-msg" placeholder="Mesaj..." /><button class="btn btn-primary" id="btn-rm-msg">Gönder</button></div></div>';
+              html += '<form id="form-rm-meta" style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #f1f5f9;padding-top:12px;">';
+              html += '<div style="font-size:12px;font-weight:600;">Masa & IP Düzenle</div>';
+              html += '<input class="input" id="inp-rm-name" value="' + esc(pc.name) + '" placeholder="Masa Adı" />';
+              html += '<input class="input mono" id="inp-rm-ip" value="' + esc(pc.ip) + '" placeholder="IP Adresi" />';
+              html += '<input class="input" id="inp-rm-stu" value="' + esc(pc.studentName) + '" placeholder="Öğrenci Adı" />';
+              html += '<button class="btn" type="submit">Bilgileri Kaydet</button></form></div></div></div></div>';
+            }
+          }
+          if (ui.broadcastOpen) {
+            html += '<div class="modal-backdrop"><div class="modal-box" style="max-width:520px;">';
+            html += '<div class="modal-head"><div style="font-size:15px;font-weight:600;">Öğretmen Ekranını Öğrencilere Yansıt</div><button class="btn" id="btn-close-bc">Kapat</button></div>';
+            html += '<div class="modal-body" style="padding:20px;display:flex;flex-direction:column;gap:12px;">';
+            html += '<div><label style="font-size:12px;font-weight:500;">Yayın Başlığı</label><input class="input" id="inp-bc-title" value="' + esc(state.broadcast.title) + '" style="margin-top:4px;" /></div>';
+            html += '<div><label style="font-size:12px;font-weight:500;">Yönerge / Açıklama</label><textarea class="textarea" id="inp-bc-msg" rows="3" style="margin-top:4px;">Lütfen ekrandaki adımları takip ediniz.</textarea></div>';
+            html += '<div style="display:flex;justify-content:flex-end;gap:8px;padding-top:8px;"><button class="btn" id="btn-bc-board">Ders Tahtası Yayınla</button><button class="btn btn-primary" id="btn-bc-screen">Gerçek Ekranımı Yansıt</button></div>';
+            html += '</div></div></div>';
+          }
+          if (ui.previewModal) {
+            html += '<div class="modal-backdrop"><div class="modal-box" style="max-width:760px;">';
+            html += '<div class="modal-head"><div class="mono" style="font-size:13px;font-weight:600;">' + esc(ui.previewModal.name) + '</div><button class="btn" id="btn-close-prev">Kapat</button></div>';
+            html += '<pre class="mono" style="margin:0;padding:20px;background:#020617;color:#f1f5f9;font-size:12px;overflow:auto;max-height:70vh;">' + esc(ui.previewModal.text) + '</pre></div></div>';
+          }
+          return html;
+        }
+
+        function render() {
+          if (ui.role === 'student') { renderStudentView(); return; }
+          var allOnline = state.computers.filter(function (c) { return c.status !== 'offline'; });
+          var allLocked = allOnline.length > 0 && allOnline.every(function (c) { return c.status === 'locked'; });
+          var navs = [
+            { id: 'monitors', lbl: 'Ekran İzleme' },
+            { id: 'assignments', lbl: 'Ödev Merkezi' },
+            { id: 'internet', lbl: 'İnternet Kısıtlama' },
+            { id: 'network', lbl: 'Otomatik IP & Ağ' }
+          ];
+          var currLabel = (navs.find(function (n) { return n.id === ui.tab; }) || navs[0]).lbl;
+
+          var html = '<div class="shell">';
+          html += '<aside class="sidebar ' + (ui.sidebarOpen ? 'open' : '') + '">';
+          html += '<div class="sidebar-head"><span>BT Sınıfı Kontrol</span><button class="btn mobile-menu-btn" id="btn-close-nav" style="padding:4px 8px;">X</button></div>';
+          html += '<nav class="nav-list">';
+          navs.forEach(function (n) {
+            html += '<button class="nav-btn ' + (ui.tab === n.id ? 'active' : '') + '" data-nav="' + n.id + '">' + n.lbl + '</button>';
+          });
+          html += '</nav>';
+          html += '<div class="sidebar-foot">';
+          html += '<button class="btn" id="btn-side-open-stu">Öğrenci Sekmesi Aç</button>';
+          html += '<button class="btn" id="btn-side-switch-stu" style="background:var(--surface-muted);">Öğrenci Görünümüne Geç</button>';
+          html += '<div class="mono" style="font-size:11px;color:var(--text-muted);text-align:center;">GitHub Pages Hazır Mod</div>';
+          html += '</div></aside>';
+
+          html += '<div class="main-col"><header class="topbar">';
+          html += '<div class="breadcrumb"><button class="btn mobile-menu-btn" id="btn-open-nav">Menü</button><span class="muted">' + esc(state.classroomName) + '</span><span class="sep">/</span><span class="curr">' + esc(currLabel) + '</span></div>';
+          html += '<div class="topbar-actions">';
+          html += '<button class="btn ' + (state.broadcast.active ? 'btn-danger-soft' : '') + '" id="btn-top-bc">' + (state.broadcast.active ? 'Yayını Durdur' : 'Ekranımı Yansıt') + '</button>';
+          html += '<button class="btn ' + (allLocked ? 'btn-success' : 'btn-primary') + '" id="btn-top-lock">' + (allLocked ? 'Tüm Kilitleri Aç' : 'Sınıfı Kilitle') + '</button>';
+          html += '</div></header>';
+
+          html += '<main class="content">';
+          if (ui.tab === 'monitors') html += renderMonitorsTab();
+          else if (ui.tab === 'assignments') html += renderAssignmentsTab();
+          else if (ui.tab === 'internet') html += renderInternetTab();
+          else html += renderNetworkTab();
+          html += '</main></div></div>' + renderModals();
+
+          document.getElementById('app').innerHTML = html;
+          bindTeacherEvents(allLocked);
+        }
+
+        function openStudentTab() {
+          var base = window.location.origin === 'null' ? window.location.href.split('?')[0] : window.location.origin + window.location.pathname;
+          window.open(base + '?rol=ogrenci', '_blank', 'noopener,noreferrer');
+        }
+
+        function bindTeacherEvents(allLocked) {
+          var on = function (id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+          on('btn-open-nav', 'click', function () { ui.sidebarOpen = true; render(); });
+          on('btn-close-nav', 'click', function () { ui.sidebarOpen = false; render(); });
+          on('btn-side-open-stu', 'click', openStudentTab);
+          on('btn-side-switch-stu', 'click', function () { ui.role = 'student'; render(); });
+          on('btn-top-bc', 'click', function () {
+            if (state.broadcast.active) {
+              state.broadcast.active = false;
+              state.computers.forEach(function (c) { if (c.status === 'broadcast') c.status = 'online'; });
+              syncSaveAndBroadcast();
+              render();
+            } else {
+              ui.broadcastOpen = true;
+              render();
+            }
+          });
+          on('btn-top-lock', 'click', function () { runCommand([], allLocked ? 'unlock' : 'lock', { message: 'Ekran öğretmen tarafından kilitlendi.' }); });
+
+          document.querySelectorAll('[data-nav]').forEach(function (b) {
+            b.addEventListener('click', function () { ui.tab = b.getAttribute('data-nav'); ui.sidebarOpen = false; render(); });
+          });
+
+          on('btn-banner-student', 'click', openStudentTab);
+          on('btn-banner-virtual', 'click', function () { toggleVirtualLab(true); });
+          on('btn-stop-virtual', 'click', function () { toggleVirtualLab(false); });
+          on('btn-add-pc', 'click', function () {
+            var n = state.computers.length + 1;
+            var pad = n < 10 ? '0' + n : '' + n;
+            state.computers.push({
+              id: 'PC-' + pad, deskNumber: n, name: 'Masa ' + pad, ip: state.discoveryConfig.subnetPrefix + (100 + n),
+              mac: '00:1B:44:11:3A:FF', hostname: 'LAB-PC' + pad, studentName: '', studentNo: '', os: 'Windows 11 Edu',
+              activeApp: 'Bağlantı bekleniyor', activeUrl: '', cpuPercent: 0, ramPercent: 0, status: 'offline',
+              connectionType: 'unconnected', muted: false, internetOverride: null, lockMessage: 'Ekran kilitli.', lastMessage: null, lastSeen: '', screenFrame: null
+            });
+            syncSaveAndBroadcast();
+            render();
+          });
+
+          document.querySelectorAll('[data-filter]').forEach(function (b) {
+            b.addEventListener('click', function () { ui.filter = b.getAttribute('data-filter'); render(); });
+          });
+          document.querySelectorAll('[data-view]').forEach(function (b) {
+            b.addEventListener('click', function () { ui.viewMode = b.getAttribute('data-view'); render(); });
+          });
+          on('inp-search-pc', 'input', function (e) { ui.search = e.target.value; render(); var el = document.getElementById('inp-search-pc'); if (el) { el.focus(); el.setSelectionRange(ui.search.length, ui.search.length); } });
+          on('btn-select-all', 'click', function () { ui.selectedIds = state.computers.map(function (c) { return c.id; }); render(); });
+          on('btn-clear-sel', 'click', function () { ui.selectedIds = []; render(); });
+
+          document.querySelectorAll('[data-sel]').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+              var id = cb.getAttribute('data-sel');
+              if (cb.checked) { if (ui.selectedIds.indexOf(id) === -1) ui.selectedIds.push(id); }
+              else { ui.selectedIds = ui.selectedIds.filter(function (x) { return x !== id; }); }
+              render();
+            });
+          });
+          document.querySelectorAll('[data-batch]').forEach(function (b) {
+            b.addEventListener('click', function () { runCommand(ui.selectedIds, b.getAttribute('data-batch')); });
+          });
+          on('btn-prompt-msg', 'click', function () { ui.promptPanel = ui.promptPanel === 'message' ? null : 'message'; render(); });
+          on('btn-prompt-url', 'click', function () { ui.promptPanel = ui.promptPanel === 'url' ? null : 'url'; render(); });
+          on('btn-cancel-prompt', 'click', function () { ui.promptPanel = null; render(); });
+          on('form-batch-prompt', 'submit', function (e) {
+            e.preventDefault();
+            var val = (document.getElementById('inp-batch-prompt').value || '').trim();
+            if (!val) return;
+            runCommand(ui.selectedIds, ui.promptPanel === 'url' ? 'open-url' : 'message', ui.promptPanel === 'url' ? { url: val } : { message: val });
+            ui.promptPanel = null;
+            render();
+          });
+          document.querySelectorAll('[data-inspect]').forEach(function (b) {
+            b.addEventListener('click', function () { ui.inspectedPcId = b.getAttribute('data-inspect'); render(); });
+          });
+          document.querySelectorAll('[data-toggle-lock]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var id = b.getAttribute('data-toggle-lock');
+              var pc = state.computers.find(function (c) { return c.id === id; });
+              runCommand([id], pc && pc.status === 'locked' ? 'unlock' : 'lock');
+            });
+          });
+
+          // Assignments
+          on('form-new-asg', 'submit', function (e) {
+            e.preventDefault();
+            var title = (document.getElementById('inp-asg-title').value || '').trim();
+            if (!title) return;
+            var desc = (document.getElementById('inp-asg-desc').value || '').trim();
+            var due = (document.getElementById('inp-asg-due').value || '').trim() || 'Ders Sonu';
+            var fileInput = document.getElementById('inp-asg-file');
+            var finish = function (attachment) {
+              var asg = { id: 'asg-' + Date.now(), title: title, description: desc, dueTime: due, targetComputerIds: [], attachment: attachment, createdAt: new Date().toISOString(), submissions: [] };
+              state.assignments.unshift(asg);
+              ui.selectedAsgId = asg.id;
+              syncSaveAndBroadcast();
+              render();
+            };
+            if (fileInput && fileInput.files && fileInput.files[0]) saveUploadedFile(fileInput.files[0], finish);
+            else finish(null);
+          });
+          document.querySelectorAll('[data-pick-asg]').forEach(function (b) {
+            b.addEventListener('click', function () { ui.selectedAsgId = b.getAttribute('data-pick-asg'); render(); });
+          });
+          document.querySelectorAll('[data-del-asg]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var id = b.getAttribute('data-del-asg');
+              state.assignments = state.assignments.filter(function (a) { return a.id !== id; });
+              syncSaveAndBroadcast();
+              render();
+            });
+          });
+          document.querySelectorAll('[data-dl-file]').forEach(function (b) {
+            b.addEventListener('click', function () { downloadStoredFile({ id: b.getAttribute('data-dl-file') }); });
+          });
+          document.querySelectorAll('[data-prev-file]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              try {
+                var files = JSON.parse(localStorage.getItem(FILES_KEY) || '{}');
+                var rec = files[b.getAttribute('data-prev-file')];
+                if (!rec) return;
+                var idx = rec.dataUrl.indexOf(',');
+                var text = idx >= 0 ? decodeURIComponent(rec.dataUrl.slice(idx + 1)) : '';
+                ui.previewModal = { name: rec.meta.name, text: text };
+                render();
+              } catch (e) {}
+            });
+          });
+          document.querySelectorAll('[data-grade-sub]').forEach(function (inp) {
+            inp.addEventListener('change', function () {
+              var subId = inp.getAttribute('data-grade-sub');
+              state.assignments.forEach(function (a) {
+                a.submissions.forEach(function (s) { if (s.id === subId) s.grade = inp.value; });
+              });
+              syncSaveAndBroadcast();
+            });
+          });
+
+          // Internet
+          document.querySelectorAll('[data-net-mode]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              state.internetPolicy.mode = b.getAttribute('data-net-mode');
+              state.internetPolicy.updatedAt = new Date().toISOString();
+              syncSaveAndBroadcast();
+              render();
+            });
+          });
+          on('form-add-bl', 'submit', function (e) {
+            e.preventDefault();
+            var d = (document.getElementById('inp-bl').value || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+            if (d && state.internetPolicy.blacklist.indexOf(d) === -1) state.internetPolicy.blacklist.push(d);
+            syncSaveAndBroadcast();
+            render();
+          });
+          on('form-add-wl', 'submit', function (e) {
+            e.preventDefault();
+            var d = (document.getElementById('inp-wl').value || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+            if (d && state.internetPolicy.whitelist.indexOf(d) === -1) state.internetPolicy.whitelist.push(d);
+            syncSaveAndBroadcast();
+            render();
+          });
+          document.querySelectorAll('[data-rm-bl]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var d = b.getAttribute('data-rm-bl');
+              state.internetPolicy.blacklist = state.internetPolicy.blacklist.filter(function (x) { return x !== d; });
+              syncSaveAndBroadcast();
+              render();
+            });
+          });
+          document.querySelectorAll('[data-rm-wl]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var d = b.getAttribute('data-rm-wl');
+              state.internetPolicy.whitelist = state.internetPolicy.whitelist.filter(function (x) { return x !== d; });
+              syncSaveAndBroadcast();
+              render();
+            });
+          });
+          document.querySelectorAll('[data-pc-policy]').forEach(function (sel) {
+            sel.addEventListener('change', function () {
+              var id = sel.getAttribute('data-pc-policy');
+              var val = sel.value === 'inherit' ? null : sel.value;
+              var pc = state.computers.find(function (c) { return c.id === id; });
+              if (pc) pc.internetOverride = val;
+              syncSaveAndBroadcast();
+            });
+          });
+
+          // Network
+          on('btn-net-open-stu', 'click', openStudentTab);
+          on('btn-net-virtual', 'click', function () { toggleVirtualLab(!state.virtualLabActive); });
+          on('btn-dl-agent', 'click', function () {
+            downloadBlob('bt-ogrenci-ajan.mjs', '// BT Sınıfı Öğrenci Ajanı\nconsole.log("Oto IP keşfi aktif");\n', 'application/javascript');
+          });
+          on('btn-dl-win', 'click', function () {
+            downloadBlob('baslat-windows.bat', '@echo off\nnode "%~dp0bt-ogrenci-ajan.mjs"\npause\n');
+          });
+          on('btn-dl-pardus', 'click', function () {
+            downloadBlob('baslat-pardus.sh', '#!/usr/bin/env bash\nnode "$(dirname "$0")/bt-ogrenci-ajan.mjs"\n');
+          });
+          on('btn-scan-ip', 'click', function () {
+            var pfx = document.getElementById('inp-subnet').value || '192.168.1.';
+            var s = Number(document.getElementById('inp-start-oct').value || 101);
+            var e = Number(document.getElementById('inp-end-oct').value || 125);
+            state.discoveryConfig.subnetPrefix = pfx;
+            state.discoveryConfig.startOctet = s;
+            state.discoveryConfig.endOctet = e;
+            var res = [];
+            for (var o = s; o <= e && res.length < 32; o++) {
+              var ip = pfx + o;
+              var pc = state.computers.find(function (c) { return c.ip === ip; });
+              res.push({ ip: ip, ready: pc && pc.status !== 'offline', pcId: pc ? pc.id : null });
+            }
+            ui.scanResults = res;
+            syncSaveAndBroadcast();
+            render();
+          });
+
+          // Modals
+          on('btn-close-remote', 'click', function () { ui.inspectedPcId = null; render(); });
+          on('remote-screen-area', 'click', function (e) {
+            var rect = e.currentTarget.getBoundingClientRect();
+            var x = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+            var y = Math.round(((e.clientY - rect.top) / rect.height) * 100);
+            var pc = state.computers.find(function (c) { return c.id === ui.inspectedPcId; });
+            if (pc) pc.remoteCursor = { x: x, y: y };
+            syncSaveAndBroadcast();
+            render();
+          });
+          on('btn-rm-lock', 'click', function () {
+            var pc = state.computers.find(function (c) { return c.id === ui.inspectedPcId; });
+            if (pc) runCommand([pc.id], pc.status === 'locked' ? 'unlock' : 'lock');
+          });
+          on('btn-rm-mute', 'click', function () {
+            var pc = state.computers.find(function (c) { return c.id === ui.inspectedPcId; });
+            if (pc) runCommand([pc.id], pc.muted ? 'unmute' : 'mute');
+          });
+          on('btn-rm-restart', 'click', function () { runCommand([ui.inspectedPcId], 'restart'); });
+          on('btn-rm-shutdown', 'click', function () { runCommand([ui.inspectedPcId], 'shutdown'); });
+          on('btn-rm-url', 'click', function () {
+            var u = (document.getElementById('inp-rm-url').value || '').trim();
+            if (u) runCommand([ui.inspectedPcId], 'open-url', { url: u });
+          });
+          on('btn-rm-msg', 'click', function () {
+            var m = (document.getElementById('inp-rm-msg').value || '').trim();
+            if (m) runCommand([ui.inspectedPcId], 'message', { message: m });
+          });
+          on('form-rm-meta', 'submit', function (e) {
+            e.preventDefault();
+            var pc = state.computers.find(function (c) { return c.id === ui.inspectedPcId; });
+            if (pc) {
+              pc.name = document.getElementById('inp-rm-name').value || pc.name;
+              pc.ip = document.getElementById('inp-rm-ip').value || pc.ip;
+              pc.studentName = document.getElementById('inp-rm-stu').value || '';
+              syncSaveAndBroadcast();
+              render();
+            }
+          });
+
+          on('btn-close-bc', 'click', function () { ui.broadcastOpen = false; render(); });
+          on('btn-bc-board', 'click', function () {
+            state.broadcast = {
+              active: true,
+              title: document.getElementById('inp-bc-title').value || 'Öğretmen Ekranı',
+              message: document.getElementById('inp-bc-msg').value || '',
+              imageData: null, urlToShow: null, targetComputerIds: ui.selectedIds.slice()
+            };
+            state.computers.forEach(function (c) {
+              if (c.status !== 'offline' && (!ui.selectedIds.length || ui.selectedIds.indexOf(c.id) !== -1)) c.status = 'broadcast';
+            });
+            ui.broadcastOpen = false;
+            syncSaveAndBroadcast();
+            render();
+          });
+          on('btn-bc-screen', 'click', async function () {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+              document.getElementById('btn-bc-board').click();
+              return;
+            }
+            try {
+              var stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+              var video = document.createElement('video');
+              video.srcObject = stream;
+              video.muted = true;
+              await video.play();
+              var canvas = document.createElement('canvas');
+              canvas.width = 960; canvas.height = 540;
+              var ctx = canvas.getContext('2d');
+              var timer = setInterval(function () {
+                if (!ctx || video.readyState < 2) return;
+                ctx.drawImage(video, 0, 0, 960, 540);
+                state.broadcast = {
+                  active: true,
+                  title: 'Canlı Öğretmen Ekranı',
+                  message: '',
+                  imageData: canvas.toDataURL('image/jpeg', 0.6),
+                  urlToShow: null,
+                  targetComputerIds: ui.selectedIds.slice()
+                };
+                syncSaveAndBroadcast();
+              }, 1000);
+              stream.getVideoTracks()[0].addEventListener('ended', function () {
+                clearInterval(timer);
+                state.broadcast.active = false;
+                syncSaveAndBroadcast();
+                render();
+              });
+              ui.broadcastOpen = false;
+              render();
+            } catch (err) {}
+          });
+          on('btn-close-prev', 'click', function () { ui.previewModal = null; render(); });
+        }
+
+        function bindStudentEvents() {
+          var on = function (id, ev, fn) { var el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
+          on('btn-exit-student', 'click', function () { ui.role = 'teacher'; render(); });
+          on('btn-close-toast', 'click', function () { ui.studentToast = ''; render(); });
+          on('inp-stu-name', 'input', function (e) { ui.studentName = e.target.value; });
+          on('inp-stu-no', 'input', function (e) { ui.studentNo = e.target.value; });
+          on('txt-stu-code', 'input', function (e) { ui.studentCode = e.target.value; });
+          on('form-stu-url', 'submit', function (e) {
+            e.preventDefault();
+            ui.studentUrl = (document.getElementById('inp-stu-url').value || '').trim().replace(/^https?:\/\//, '');
+            render();
+          });
+          document.querySelectorAll('[data-dl-file]').forEach(function (b) {
+            b.addEventListener('click', function () { downloadStoredFile({ id: b.getAttribute('data-dl-file') }); });
+          });
+          document.querySelectorAll('[data-submit-file]').forEach(function (inp) {
+            inp.addEventListener('change', function () {
+              var asgId = inp.getAttribute('data-submit-file');
+              if (!inp.files || !inp.files[0]) return;
+              saveUploadedFile(inp.files[0], function (meta) {
+                var asg = state.assignments.find(function (a) { return a.id === asgId; });
+                if (asg) {
+                  asg.submissions = asg.submissions.filter(function (s) { return s.computerId !== ui.studentPcId; });
+                  asg.submissions.push({
+                    id: 'sub-' + Date.now(), assignmentId: asgId, computerId: ui.studentPcId,
+                    studentName: ui.studentName, studentNo: ui.studentNo, file: meta, submittedAt: new Date().toISOString(), grade: null
+                  });
+                  ui.submittedFiles[asgId] = meta.name;
+                  syncSaveAndBroadcast();
+                  render();
+                }
+              });
+            });
+          });
+          document.querySelectorAll('[data-submit-code]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var asgId = b.getAttribute('data-submit-code');
+              var file = new File([ui.studentCode], ui.studentPcId + '_calisma.py', { type: 'text/x-python' });
+              saveUploadedFile(file, function (meta) {
+                var asg = state.assignments.find(function (a) { return a.id === asgId; });
+                if (asg) {
+                  asg.submissions = asg.submissions.filter(function (s) { return s.computerId !== ui.studentPcId; });
+                  asg.submissions.push({
+                    id: 'sub-' + Date.now(), assignmentId: asgId, computerId: ui.studentPcId,
+                    studentName: ui.studentName, studentNo: ui.studentNo, file: meta, submittedAt: new Date().toISOString(), grade: null
+                  });
+                  ui.submittedFiles[asgId] = meta.name;
+                  syncSaveAndBroadcast();
+                  render();
+                }
+              });
+            });
+          });
+          on('btn-stu-share', 'click', async function () {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+              ui.studentToast = 'Tarayıcınız masaüstü yakalama iznini desteklemiyor.';
+              render();
+              return;
+            }
+            try {
+              var stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+              ui.desktopSharing = true;
+              var video = document.createElement('video');
+              video.srcObject = stream;
+              video.muted = true;
+              await video.play();
+              var canvas = document.createElement('canvas');
+              canvas.width = 480; canvas.height = 270;
+              var ctx = canvas.getContext('2d');
+              var t = setInterval(function () {
+                if (!ctx || video.readyState < 2 || !channel) return;
+                ctx.drawImage(video, 0, 0, 480, 270);
+                channel.postMessage({
+                  type: 'student:frame',
+                  payload: { pcId: ui.studentPcId, studentName: ui.studentName, activeApp: 'Masaüstü Paylaşımı', screenFrame: canvas.toDataURL('image/jpeg', 0.6) }
+                });
+              }, 1200);
+              stream.getVideoTracks()[0].addEventListener('ended', function () {
+                clearInterval(t);
+                ui.desktopSharing = false;
+                render();
+              });
+              render();
+            } catch (e) {}
+          });
+        }
+
+        try {
+          render();
+        } catch (err) {
+          document.getElementById('app').innerHTML =
+            '<div style="max-width:520px;margin:48px auto;padding:24px;border:1px solid #fecaca;background:#fff;border-radius:12px;">' +
+            '<h2 style="margin:0 0 8px;color:#b91c1c;font-size:16px;">Başlatma Hatası</h2>' +
+            '<p class="mono" style="font-size:12px;color:#475569;">' + esc(err && err.message ? err.message : err) + '</p></div>';
+        }
+      })();
+    </script>
   </body>
 </html>

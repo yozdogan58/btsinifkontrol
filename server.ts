@@ -1002,16 +1002,14 @@ async function startServer(): Promise<void> {
 
   // --- Single-File HTML Export for GitHub Pages ---
   app.get('/api/export/html', async (_req, res) => {
-    const docsHtmlPath = path.join(__dirname, 'docs', 'index.html');
     const rootHtmlPath = path.join(__dirname, 'index.html');
-    const targetPath = fs.existsSync(docsHtmlPath) ? docsHtmlPath : rootHtmlPath;
-    if (fs.existsSync(targetPath)) {
+    if (fs.existsSync(rootHtmlPath)) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="index.html"');
-      res.sendFile(targetPath);
+      res.sendFile(rootHtmlPath);
       return;
     }
-    res.status(404).json({ error: 'Tek dosya HTML henüz derlenmedi. Lütfen npm run build çalıştırın.' });
+    res.status(404).json({ error: 'index.html bulunamadı.' });
   });
 
   // --- Vite / Static SPA ---
