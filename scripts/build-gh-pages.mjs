@@ -8,16 +8,25 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const docsDir = path.join(rootDir, 'docs');
 
-const distHtmlPath = path.join(distDir, 'index.html');
-if (!fs.existsSync(distHtmlPath)) {
-  console.error('dist/index.html bulunamadı. Önce vite build çalıştırın.');
+const distAppHtmlPath = path.join(distDir, 'app.html');
+const distIndexHtmlPath = path.join(distDir, 'index.html');
+const sourceHtmlPath = fs.existsSync(distAppHtmlPath) ? distAppHtmlPath : distIndexHtmlPath;
+
+if (!fs.existsSync(sourceHtmlPath)) {
+  console.error('Derlenmiş HTML bulunamadı. Önce vite build çalıştırın.');
   process.exit(1);
 }
 
-let html = fs.readFileSync(distHtmlPath, 'utf8');
+const standardDistHtml = fs.readFileSync(sourceHtmlPath, 'utf8');
 
-// Inline stylesheet links from dist/assets/
-html = html.replace(
+// Ensure dist/index.html exists for standard server & GitHub Actions dist deployment
+fs.writeFileSync(distIndexHtmlPath, standardDistHtml, 'utf8');
+fs.writeFileSync(path.join(distDir, '.nojekyll'), '', 'utf8');
+
+// Build self-contained single-file HTML for direct GitHub Pages root (/) and /docs deployment
+let standaloneHtml = standardDistHtml;
+
+standaloneHtml = standaloneHtml.replace(
   /<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi,
   (match, href) => {
     const cleanHref = href.replace(/^\.\//, '').replace(/^\//, '');
@@ -30,8 +39,7 @@ html = html.replace(
   }
 );
 
-// Inline module script tags from dist/assets/
-html = html.replace(
+standaloneHtml = standaloneHtml.replace(
   /<script\s+[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>/gi,
   (match, src) => {
     const cleanSrc = src.replace(/^\.\//, '').replace(/^\//, '');
@@ -44,7 +52,13 @@ html = html.replace(
   }
 );
 
+// Write to root index.html (for GitHub Pages: main / root)
+fs.writeFileSync(path.join(rootDir, 'index.html'), standaloneHtml, 'utf8');
+fs.writeFileSync(path.join(rootDir, '.nojekyll'), '', 'utf8');
+
+// Write to docs/index.html (for GitHub Pages: main / docs)
 fs.mkdirSync(docsDir, { recursive: true });
-fs.writeFileSync(path.join(docsDir, 'index.html'), html, 'utf8');
+fs.writeFileSync(path.join(docsDir, 'index.html'), standaloneHtml, 'utf8');
 fs.writeFileSync(path.join(docsDir, '.nojekyll'), '', 'utf8');
-console.log('[GitHub Pages] Tek dosya docs/index.html oluşturuldu.');
+
+console.log('[GitHub Pages] Kök dizinde /index.html ve /docs/index.html oluşturuldu.');

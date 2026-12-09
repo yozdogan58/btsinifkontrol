@@ -1003,10 +1003,12 @@ async function startServer(): Promise<void> {
   // --- Single-File HTML Export for GitHub Pages ---
   app.get('/api/export/html', async (_req, res) => {
     const docsHtmlPath = path.join(__dirname, 'docs', 'index.html');
-    if (fs.existsSync(docsHtmlPath)) {
+    const rootHtmlPath = path.join(__dirname, 'index.html');
+    const targetPath = fs.existsSync(docsHtmlPath) ? docsHtmlPath : rootHtmlPath;
+    if (fs.existsSync(targetPath)) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="index.html"');
-      res.sendFile(docsHtmlPath);
+      res.sendFile(targetPath);
       return;
     }
     res.status(404).json({ error: 'Tek dosya HTML henüz derlenmedi. Lütfen npm run build çalıştırın.' });
@@ -1017,9 +1019,18 @@ async function startServer(): Promise<void> {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
-      appType: 'spa',
+      appType: 'custom',
     });
     app.use(vite.middlewares);
+    app.use('*', async (req, res, next) => {
+      try {
+        const rawHtml = fs.readFileSync(path.join(__dirname, 'app.html'), 'utf8');
+        const html = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        res.status(200).set({ 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distPath = path.join(__dirname, 'dist');
     app.use(express.static(distPath));
