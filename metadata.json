@@ -1,0 +1,6 @@
+{
+  "name": "BT Sınıfı Kontrol",
+  "description": "BT sınıfındaki 20-25 bilgisayarı otomatik IP ile bağlayan, canlı ekran izleme ve kontrol, ödev gönderme-toplama ve internet kısıtlama sunan öğretmen kontrol yazılımı.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
