@@ -14,11 +14,21 @@ import {
   StopCircle,
   VolumeX,
 } from 'lucide-react';
+import { getCustomServerOrigin } from '../hooks/useTeacherSocket';
+import {
+  applyStaticAssignmentSubmission,
+  getStaticFile,
+  loadStaticSnapshot,
+  openStaticChannel,
+  saveStaticFile,
+  saveStaticSnapshot,
+} from '../lib/staticLabEngine';
 import type {
   Assignment,
   BroadcastState,
   ComputerNode,
   InternetPolicy,
+  LabSnapshot,
   StoredFileMeta,
 } from '../types';
 
@@ -70,6 +80,7 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
   onExitToTeacher,
 }) => {
   const [connected, setConnected] = useState(false);
+  const [staticMode, setStaticMode] = useState(false);
   const [computer, setComputer] = useState<ComputerNode | null>(null);
   const [policy, setPolicy] = useState<InternetPolicy | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -93,8 +104,14 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
   const [submittedIds, setSubmittedIds] = useState<Record<string, string>>({});
 
   const wsRef = useRef<WebSocket | null>(null);
+  const channelRef = useRef<BroadcastChannel | null>(null);
   const desktopStreamRef = useRef<MediaStream | null>(null);
   const shareTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const computerRef = useRef<ComputerNode | null>(null);
+
+  useEffect(() => {
+    computerRef.current = computer;
+  }, [computer]);
 
   const renderWorkspaceCanvasFrame = useCallback((): string => {
     const canvas = document.createElement('canvas');
@@ -126,22 +143,151 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
     ctx.fillRect(0, 246, 480, 24);
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '10px monospace';
-    ctx.fillText(`${computer?.id || 'Öğrenci'} · ${studentName}`, 12, 262);
+    ctx.fillText(`${computerRef.current?.id || 'Öğrenci'} · ${studentName}`, 12, 262);
 
     return canvas.toDataURL('image/jpeg', 0.65);
-  }, [activeUrl, codeEditorText, computer?.id, studentName]);
+  }, [activeUrl, codeEditorText, studentName]);
 
   useEffect(() => {
     let disposed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const connect = () => {
+    const customOrigin = getCustomServerOrigin();
+    const isLikelyStaticHost =
+      !customOrigin &&
+      (window.location.protocol === 'file:' || window.location.hostname.endsWith('github.io'));
+
+    const activateStaticStudent = () => {
       if (disposed) return;
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${proto}//${window.location.host}/ws?role=student`);
+      setStaticMode(true);
+      setConnected(true);
+      const snap = loadStaticSnapshot();
+      const targetPc =
+        (requestedPcId ? snap.computers.find((c) => c.id === requestedPcId) : null) ||
+        snap.computers.find((c) => c.status === 'offline' || c.connectionType === 'virtual-lab') ||
+        snap.computers[0];
+
+      if (targetPc) {
+        const updatedPc: ComputerNode = {
+          ...targetPc,
+          studentName,
+          studentNo,
+          connectionType: 'real-browser',
+          status: snap.broadcast.active ? 'broadcast' : targetPc.status === 'locked' ? 'locked' : 'online',
+          activeApp: 'Ders Çalışma Alanı',
+          activeUrl,
+          screenFrame: renderWorkspaceCanvasFrame(),
+          lastSeen: new Date().toISOString(),
+        };
+        setComputer(updatedPc);
+        const nextSnap: LabSnapshot = {
+          ...snap,
+          computers: snap.computers.map((c) => (c.id === updatedPc.id ? updatedPc : c)),
+        };
+        saveStaticSnapshot(nextSnap);
+        setPolicy(snap.internetPolicy);
+        setAssignments(snap.assignments);
+        setBroadcast(snap.broadcast);
+        if (updatedPc.status === 'locked') setLockedMessage(updatedPc.lockMessage);
+      }
+
+      const ch = openStaticChannel();
+      channelRef.current = ch;
+      if (ch) {
+        ch.postMessage({
+          type: 'student:register',
+          payload: {
+            requestedId: requestedPcId || targetPc?.id,
+            studentName,
+            studentNo,
+            activeApp: 'Ders Çalışma Alanı',
+            activeUrl,
+            screenFrame: renderWorkspaceCanvasFrame(),
+          },
+        });
+
+        ch.onmessage = (event) => {
+          const msg = event.data;
+          if (!msg || typeof msg !== 'object') return;
+          const myId = computerRef.current?.id;
+
+          if (msg.type === 'lab:snapshot') {
+            const next = msg.payload as LabSnapshot;
+            setPolicy(next.internetPolicy);
+            setAssignments(next.assignments);
+            setBroadcast(next.broadcast);
+            const me = next.computers.find((c) => c.id === myId);
+            if (me) {
+              setComputer(me);
+              setLockedMessage(me.status === 'locked' ? me.lockMessage : null);
+            }
+          } else if (msg.type === 'teacher:command') {
+            const { targetIds, command, message, url } = msg.payload || {};
+            const targetsAll = !Array.isArray(targetIds) || targetIds.length === 0;
+            if (!targetsAll && myId && !targetIds.includes(myId)) return;
+            if (command === 'lock') setLockedMessage(message || 'Ekran öğretmen tarafından kilitlendi.');
+            if (command === 'unlock') setLockedMessage(null);
+            if (command === 'mute') setMuted(true);
+            if (command === 'unmute') setMuted(false);
+            if (command === 'message') setTeacherToast(message || '');
+            if (command === 'open-url' && url) {
+              const clean = String(url).replace(/^https?:\/\//, '');
+              setUrlInput(clean);
+              setActiveUrl(clean);
+            }
+          } else if (msg.type === 'policy:updated') {
+            setPolicy(msg.payload);
+          } else if (msg.type === 'broadcast:updated') {
+            setBroadcast(msg.payload);
+          } else if (msg.type === 'assignment:new') {
+            const incoming = msg.payload as Assignment;
+            setAssignments((prev) => [incoming, ...prev.filter((a) => a.id !== incoming.id)]);
+            setTeacherToast(`Yeni ödev geldi: ${incoming.title}`);
+          } else if (msg.type === 'command:remote-input') {
+            if (msg.payload?.pcId && msg.payload.pcId !== myId) return;
+            if (msg.payload?.cursor !== undefined) setRemoteCursor(msg.payload.cursor);
+            if (msg.payload?.keyText) {
+              setCodeEditorText((prev) => `${prev}\n# Öğretmen Notu: ${msg.payload.keyText}`);
+            }
+          }
+        };
+      }
+    };
+
+    const connectWs = async () => {
+      if (disposed) return;
+      if (isLikelyStaticHost) {
+        activateStaticStudent();
+        return;
+      }
+
+      try {
+        const res = await fetch(`${customOrigin}/api/lab/snapshot`);
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          activateStaticStudent();
+          return;
+        }
+      } catch {
+        activateStaticStudent();
+        return;
+      }
+
+      let wsUrl = '';
+      if (customOrigin) {
+        const parsed = new URL(customOrigin);
+        const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsUrl = `${wsProto}//${parsed.host}/ws?role=student`;
+      } else {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsUrl = `${proto}//${window.location.host}/ws?role=student`;
+      }
+
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = () => {
+        setStaticMode(false);
         setConnected(true);
         ws.send(
           JSON.stringify({
@@ -210,11 +356,11 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
 
       ws.onclose = () => {
         setConnected(false);
-        if (!disposed) reconnectTimer = setTimeout(connect, 2500);
+        if (!disposed) reconnectTimer = setTimeout(connectWs, 3000);
       };
     };
 
-    connect();
+    connectWs();
 
     return () => {
       disposed = true;
@@ -224,36 +370,34 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         desktopStreamRef.current.getTracks().forEach((t) => t.stop());
       }
       wsRef.current?.close();
+      channelRef.current?.close();
     };
   }, [requestedPcId]);
 
-  // Re-evaluate current URL whenever policy changes
   useEffect(() => {
     const check = checkUrlAllowed(activeUrl, policy);
     setUrlBlockReason(check.allowed ? null : check.reason || 'Bu siteye erişim engellendi.');
   }, [activeUrl, policy]);
 
-  // Stream workspace canvas frame when desktop screen share is not active
   useEffect(() => {
     if (!connected || sharingDesktop) return;
     const timer = setInterval(() => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(
-          JSON.stringify({
-            type: 'student:heartbeat',
-            payload: {
-              studentName,
-              studentNo,
-              activeApp: `Kod & Tarayıcı · ${activeUrl}`,
-              activeUrl,
-              screenFrame: renderWorkspaceCanvasFrame(),
-            },
-          })
-        );
+      const framePayload = {
+        computerId: computerRef.current?.id,
+        studentName,
+        studentNo,
+        activeApp: `Kod & Tarayıcı · ${activeUrl}`,
+        activeUrl,
+        screenFrame: renderWorkspaceCanvasFrame(),
+      };
+      if (staticMode) {
+        channelRef.current?.postMessage({ type: 'student:heartbeat', payload: framePayload });
+      } else if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'student:heartbeat', payload: framePayload }));
       }
     }, 2800);
     return () => clearInterval(timer);
-  }, [connected, sharingDesktop, studentName, studentNo, activeUrl, renderWorkspaceCanvasFrame]);
+  }, [connected, sharingDesktop, staticMode, studentName, studentNo, activeUrl, renderWorkspaceCanvasFrame]);
 
   const handleStartDesktopShare = async () => {
     if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -279,18 +423,19 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
       const ctx = canvas.getContext('2d');
 
       shareTimerRef.current = setInterval(() => {
-        if (!ctx || video.readyState < 2 || wsRef.current?.readyState !== WebSocket.OPEN) return;
+        if (!ctx || video.readyState < 2) return;
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const frame = canvas.toDataURL('image/jpeg', 0.6);
-        wsRef.current.send(
-          JSON.stringify({
-            type: 'student:frame',
-            payload: {
-              activeApp: 'Gerçek Masaüstü Paylaşımı',
-              screenFrame: frame,
-            },
-          })
-        );
+        const payload = {
+          computerId: computerRef.current?.id,
+          activeApp: 'Gerçek Masaüstü Paylaşımı',
+          screenFrame: frame,
+        };
+        if (staticMode) {
+          channelRef.current?.postMessage({ type: 'student:frame', payload });
+        } else if (wsRef.current?.readyState === WebSocket.OPEN) {
+          wsRef.current.send(JSON.stringify({ type: 'student:frame', payload }));
+        }
       }, 1000);
 
       stream.getVideoTracks()[0]?.addEventListener('ended', () => {
@@ -298,7 +443,7 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         setSharingDesktop(false);
       });
     } catch {
-      // user cancelled
+      // cancelled
     }
   };
 
@@ -319,10 +464,43 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
     setUrlBlockReason(check.allowed ? null : check.reason || 'Engellendi.');
   };
 
+  const handleDownloadAttachment = (attachment: StoredFileMeta) => {
+    if (!staticMode) {
+      const link = document.createElement('a');
+      link.href = `${getCustomServerOrigin()}/api/files/${attachment.id}`;
+      link.download = attachment.name;
+      link.click();
+      return;
+    }
+    const item = getStaticFile(attachment.id);
+    if (!item) return;
+    const link = document.createElement('a');
+    link.href = item.dataUrl;
+    link.download = item.meta.name;
+    link.click();
+  };
+
   const submitHomeworkFile = async (assignmentId: string, file: File) => {
     if (!computer) return;
     setSubmittingAsgId(assignmentId);
     try {
+      if (staticMode) {
+        const fileMeta = await saveStaticFile(file);
+        const snap = loadStaticSnapshot();
+        const nextSnap = applyStaticAssignmentSubmission(snap, assignmentId, {
+          computerId: computer.id,
+          studentName,
+          studentNo,
+          note: 'Öğrenci ekranından teslim edildi',
+          file: fileMeta,
+        });
+        saveStaticSnapshot(nextSnap);
+        channelRef.current?.postMessage({ type: 'student:submit', payload: { assignmentId } });
+        setSubmittedIds((prev) => ({ ...prev, [assignmentId]: file.name }));
+        return;
+      }
+
+      const customOrigin = getCustomServerOrigin();
       const base64Data = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
@@ -330,7 +508,7 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         reader.readAsDataURL(file);
       });
 
-      const uploadRes = await fetch('/api/files', {
+      const uploadRes = await fetch(`${customOrigin}/api/files`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -341,7 +519,7 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
       });
       const fileMeta = (await uploadRes.json()) as StoredFileMeta;
 
-      await fetch(`/api/assignments/${assignmentId}/submit`, {
+      await fetch(`${customOrigin}/api/assignments/${assignmentId}/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -367,7 +545,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
 
   return (
     <div className="relative min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Bar */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3.5">
         <div className="flex items-center gap-4">
           {onExitToTeacher && (
@@ -385,7 +562,9 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
               BT Öğrenci İstasyonu — {computer?.id || 'Bağlanıyor...'}
             </h1>
             <p className="font-mono text-[11px] text-slate-500 tabular-nums">
-              {connected ? `Bağlı · IP: ${computer?.ip || 'Otomatik'}` : 'Sunucuya bağlanılıyor...'}
+              {connected
+                ? `Bağlı (${staticMode ? 'Tarayıcı Kanalı' : 'WebSocket'}) · IP: ${computer?.ip || 'Otomatik'}`
+                : 'Sunucuya bağlanılıyor...'}
               {muted && ' · Ses Öğretmen Tarafından Susturuldu'}
             </p>
           </div>
@@ -428,7 +607,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         </div>
       </header>
 
-      {/* Teacher Message Toast */}
       {teacherToast && (
         <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-xs text-blue-900">
           <span>
@@ -444,11 +622,8 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         </div>
       )}
 
-      {/* Main Workspace */}
       <main className="mx-auto grid max-w-6xl grid-cols-1 gap-6 p-6 lg:grid-cols-12">
-        {/* Left: Code & Controlled Browser */}
         <div className="space-y-6 lg:col-span-7">
-          {/* Controlled Web Browser */}
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Ders Web Tarayıcısı</h2>
@@ -505,7 +680,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
             </div>
           </div>
 
-          {/* Live Code / Lesson Editor */}
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Ders Kod & Çalışma Editörü</h2>
@@ -520,7 +694,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
           </div>
         </div>
 
-        {/* Right: Incoming Homework & Submissions */}
         <div className="lg:col-span-5">
           <div className="rounded-xl border border-slate-200 bg-white">
             <div className="border-b border-slate-200 px-5 py-4">
@@ -550,14 +723,14 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
                       </div>
 
                       {asg.attachment && (
-                        <a
-                          href={`/api/files/${asg.attachment.id}`}
-                          download={asg.attachment.name}
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadAttachment(asg.attachment!)}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100"
                         >
                           <Download className="h-3.5 w-3.5 text-blue-600" />
                           Ödev Dosyasını İndir ({asg.attachment.name})
-                        </a>
+                        </button>
                       )}
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -601,7 +774,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         </div>
       </main>
 
-      {/* Remote Teacher Cursor Indicator */}
       {remoteCursor && (
         <div
           style={{ left: `${remoteCursor.x}%`, top: `${remoteCursor.y}%` }}
@@ -614,7 +786,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         </div>
       )}
 
-      {/* Teacher Broadcast Fullscreen Overlay */}
       {broadcast?.active && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/95 p-6 text-white">
           <div className="flex items-center gap-2 text-blue-400">
@@ -636,7 +807,6 @@ export const StudentClientView: React.FC<StudentClientViewProps> = ({
         </div>
       )}
 
-      {/* Teacher Screen Lock Fullscreen Overlay */}
       {lockedMessage && (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 p-6 text-center text-white">
           <Lock className="h-12 w-12 text-red-500" />

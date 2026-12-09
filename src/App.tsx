@@ -65,7 +65,8 @@ export default function App() {
   }, [teacher.snapshot]);
 
   const handleOpenStudentWindow = () => {
-    window.open(`${window.location.origin}/?rol=ogrenci`, '_blank', 'noopener,noreferrer');
+    const base = `${window.location.origin}${window.location.pathname}`;
+    window.open(`${base}?rol=ogrenci`, '_blank', 'noopener,noreferrer');
   };
 
   if (roleMode === 'student') {
@@ -152,7 +153,11 @@ export default function App() {
             Öğrenci Görünümüne Geç
           </button>
           <p className="text-center font-mono text-[11px] text-slate-500">
-            {teacher.wsConnected ? 'WebSocket Sunucu Bağlı' : 'Yeniden bağlanıyor...'}
+            {teacher.backendMode === 'static'
+              ? 'Statik HTML (GitHub Pages)'
+              : teacher.wsConnected
+                ? 'WebSocket Sunucu Bağlı'
+                : 'Yeniden bağlanıyor...'}
           </p>
         </div>
       </aside>
@@ -250,6 +255,8 @@ export default function App() {
               assignments={snap.assignments}
               computers={snap.computers}
               onUploadFile={teacher.uploadFile}
+              onDownloadFile={teacher.downloadStoredFile}
+              onPreviewFile={teacher.previewStoredFile}
               onCreateAssignment={teacher.createAssignment}
               onDeleteAssignment={teacher.deleteAssignment}
               onGradeSubmission={teacher.gradeSubmission}
@@ -267,6 +274,7 @@ export default function App() {
               discoveryConfig={snap.discoveryConfig}
               computers={snap.computers}
               virtualLabActive={snap.virtualLabActive}
+              backendMode={teacher.backendMode}
               onSaveSettings={teacher.updateLabSettings}
               onScanNetwork={teacher.scanNetwork}
               onToggleVirtualLab={teacher.toggleVirtualLab}

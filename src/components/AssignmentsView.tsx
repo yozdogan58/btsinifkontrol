@@ -15,6 +15,8 @@ interface AssignmentsViewProps {
   assignments: Assignment[];
   computers: ComputerNode[];
   onUploadFile: (file: File) => Promise<StoredFileMeta>;
+  onDownloadFile: (file: StoredFileMeta) => void;
+  onPreviewFile: (fileId: string) => Promise<string>;
   onCreateAssignment: (data: {
     title: string;
     description: string;
@@ -41,6 +43,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
   assignments,
   computers,
   onUploadFile,
+  onDownloadFile,
+  onPreviewFile,
   onCreateAssignment,
   onDeleteAssignment,
   onGradeSubmission,
@@ -98,14 +102,8 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
   };
 
   const handlePreviewFile = async (fileId: string, fileName: string) => {
-    try {
-      const res = await fetch(`/api/files/${fileId}/preview`);
-      if (!res.ok) return;
-      const data = await res.json();
-      setPreviewData({ name: fileName, text: data.text || '(Boş dosya)' });
-    } catch {
-      // ignore
-    }
+    const text = await onPreviewFile(fileId);
+    setPreviewData({ name: fileName, text });
   };
 
   const targetRoster = useMemo(() => {
@@ -118,7 +116,6 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-      {/* Left: Create & Distribute Assignment + Assignment List */}
       <div className="space-y-6 lg:col-span-5">
         <form onSubmit={handleCreate} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex items-center justify-between">
@@ -202,7 +199,6 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
           </button>
         </form>
 
-        {/* Sent Assignments List */}
         <div className="rounded-xl border border-slate-200 bg-white">
           <div className="border-b border-slate-200 px-5 py-3.5">
             <h3 className="text-sm font-semibold text-slate-900">
@@ -250,7 +246,6 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         </div>
       </div>
 
-      {/* Right: Submissions & File Collection Matrix */}
       <div className="lg:col-span-7">
         {!activeAssignment ? (
           <div className="rounded-xl border border-slate-200 bg-white p-12 text-center">
@@ -271,14 +266,14 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                   </p>
                 </div>
                 {activeAssignment.attachment && (
-                  <a
-                    href={`/api/files/${activeAssignment.attachment.id}`}
-                    download={activeAssignment.attachment.name}
+                  <button
+                    type="button"
+                    onClick={() => onDownloadFile(activeAssignment.attachment!)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0"
                   >
                     <FileText className="h-3.5 w-3.5 text-blue-600" />
                     {activeAssignment.attachment.name}
-                  </a>
+                  </button>
                 )}
               </div>
             </div>
@@ -378,14 +373,14 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
                                 <Eye className="h-3 w-3" />
                                 İncele
                               </button>
-                              <a
-                                href={`/api/files/${sub.file.id}`}
-                                download={sub.file.name}
+                              <button
+                                type="button"
+                                onClick={() => onDownloadFile(sub.file)}
                                 className="inline-flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-blue-700"
                               >
                                 <Download className="h-3 w-3" />
                                 İndir
-                              </a>
+                              </button>
                             </div>
                           ) : (
                             <span className="text-slate-300">—</span>
@@ -401,7 +396,6 @@ export const AssignmentsView: React.FC<AssignmentsViewProps> = ({
         )}
       </div>
 
-      {/* File Content Preview Modal */}
       {previewData && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4"

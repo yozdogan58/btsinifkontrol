@@ -11,7 +11,7 @@ import {
   buildPardusLauncherSh,
   buildStudentAgentScript,
   buildWindowsLauncherBat,
-} from './server/agent-templates.ts';
+} from './src/lib/agentTemplates.ts';
 import { VirtualLabManager } from './server/virtual-lab.ts';
 import type {
   Assignment,
@@ -998,6 +998,18 @@ async function startServer(): Promise<void> {
     } else {
       res.status(404).json({ error: 'Geçersiz ajan dosyası' });
     }
+  });
+
+  // --- Single-File HTML Export for GitHub Pages ---
+  app.get('/api/export/html', async (_req, res) => {
+    const docsHtmlPath = path.join(__dirname, 'docs', 'index.html');
+    if (fs.existsSync(docsHtmlPath)) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="index.html"');
+      res.sendFile(docsHtmlPath);
+      return;
+    }
+    res.status(404).json({ error: 'Tek dosya HTML henüz derlenmedi. Lütfen npm run build çalıştırın.' });
   });
 
   // --- Vite / Static SPA ---

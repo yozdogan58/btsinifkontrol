@@ -4,11 +4,22 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileCode2,
   Network,
   Radar,
   Server,
   Terminal,
 } from 'lucide-react';
+import {
+  getCustomServerOrigin,
+  setCustomServerOrigin,
+  type BackendMode,
+} from '../hooks/useTeacherSocket';
+import {
+  buildPardusLauncherSh,
+  buildStudentAgentScript,
+  buildWindowsLauncherBat,
+} from '../lib/agentTemplates';
 import type {
   AutoDiscoveryConfig,
   ComputerNode,
@@ -21,10 +32,21 @@ interface AutoIpNetworkViewProps {
   discoveryConfig: AutoDiscoveryConfig;
   computers: ComputerNode[];
   virtualLabActive: boolean;
+  backendMode: BackendMode;
   onSaveSettings: (payload: Record<string, unknown>) => Promise<void>;
   onScanNetwork: (subnetPrefix: string, startOctet: number, endOctet: number) => Promise<DiscoveredHost[]>;
   onToggleVirtualLab: (action: 'start' | 'stop') => Promise<void>;
   onOpenStudentWindow: () => void;
+}
+
+function triggerTextDownload(filename: string, content: string, mime = 'text/plain;charset=utf-8') {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
@@ -32,6 +54,7 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
   discoveryConfig,
   computers,
   virtualLabActive,
+  backendMode,
   onSaveSettings,
   onScanNetwork,
   onToggleVirtualLab,
@@ -46,9 +69,11 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
   const [scanResults, setScanResults] = useState<DiscoveredHost[] | null>(null);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [customServerUrl, setCustomServerUrl] = useState(getCustomServerOrigin());
 
-  const primaryIp = networkInterfaces.find((n) => n.address !== '127.0.0.1')?.address || window.location.hostname;
-  const studentBrowserUrl = `${window.location.origin}/?rol=ogrenci`;
+  const primaryIp = networkInterfaces.find((n) => n.address !== '127.0.0.1')?.address || window.location.hostname || '192.168.1.10';
+  const baseHref = `${window.location.origin}${window.location.pathname}`;
+  const studentBrowserUrl = `${baseHref}?rol=ogrenci`;
   const lanStudentUrl = `http://${primaryIp}:${discoveryConfig.serverPort}/?rol=ogrenci`;
 
   const handleCopy = async (text: string) => {
@@ -90,18 +115,67 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
     }
   };
 
+  const handleDownloadAgent = (kind: 'agent' | 'windows' | 'pardus') => {
+    if (backendMode === 'server') {
+      const link = document.createElement('a');
+      link.href = `/api/agent/download/${kind}`;
+      link.download =
+        kind === 'agent'
+          ? 'bt-ogrenci-ajan.mjs'
+          : kind === 'windows'
+            ? 'baslat-windows.bat'
+            : 'baslat-pardus.sh';
+      link.click();
+      return;
+    }
+
+    if (kind === 'agent') {
+      triggerTextDownload(
+        'bt-ogrenci-ajan.mjs',
+        buildStudentAgentScript(primaryIp, discoveryConfig.serverPort, discoveryConfig.udpDiscoveryPort),
+        'application/javascript;charset=utf-8'
+      );
+    } else if (kind === 'windows') {
+      triggerTextDownload('baslat-windows.bat', buildWindowsLauncherBat());
+    } else {
+      triggerTextDownload('baslat-pardus.sh', buildPardusLauncherSh());
+    }
+  };
+
+  const handleDownloadStandaloneHtml = async () => {
+    if (backendMode === 'server') {
+      const link = document.createElement('a');
+      link.href = '/api/export/html';
+      link.download = 'index.html';
+      link.click();
+      return;
+    }
+    const html = `<!doctype html>\n${document.documentElement.outerHTML}`;
+    triggerTextDownload('index.html', html, 'text/html;charset=utf-8');
+  };
+
+  const handleApplyCustomServer = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCustomServerOrigin(customServerUrl);
+    window.location.reload();
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Row: Server Network Status + Student Browser Join */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Detected LAN Interfaces */}
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-2">
-            <Server className="h-4 w-4 text-blue-600" />
-            <h2 className="text-sm font-semibold text-slate-900">Öğretmen Sunucusu ve Otomatik IP Bilgileri</h2>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Server className="h-4 w-4 text-blue-600" />
+              <h2 className="text-sm font-semibold text-slate-900">Öğretmen Sunucusu ve Otomatik IP Bilgileri</h2>
+            </div>
+            <span className="font-mono text-[11px] text-slate-500">
+              {backendMode === 'static' ? 'Statik HTML Modu' : 'Canlı WebSocket Sunucusu'}
+            </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            BT sınıfı öğrenci bilgisayarları bu sunucuyu yerel ağda UDP yayın portu ({discoveryConfig.udpDiscoveryPort}) ile otomatik bulur veya tarayıcı bağlantısı üzerinden IP eşleştirir.
+            BT sınıfı öğrenci bilgisayarları yerel ağda UDP yayın portu ({discoveryConfig.udpDiscoveryPort}) ile öğretmen sunucusunu otomatik bulur veya tarayıcı bağlantısı üzerinden eşleşir.
           </p>
 
           <div className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
@@ -128,13 +202,12 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
               <p className="text-slate-500">Oto-Keşif UDP Portu</p>
               <p className="mt-1 font-mono font-medium text-slate-900 tabular-nums">
-                UDP {discoveryConfig.udpDiscoveryPort} (Aktif)
+                UDP {discoveryConfig.udpDiscoveryPort}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Instant Student Browser Pairing + Virtual Test Lab */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -142,7 +215,7 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
               <h2 className="text-sm font-semibold text-slate-900">Tarayıcı Üzerinden Hızlı Öğrenci Bağlantısı</h2>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Öğrenci bilgisayarlarında tarayıcıyı açıp aşağıdaki adrese girdiğinizde masa otomatik IP ile eşleşir, canlı ekran paylaşımı ve ödev alıp verme anında başlar.
+              Öğrenci bilgisayarlarında tarayıcıyı açıp aşağıdaki adrese girdiğinizde masa otomatik IP ile eşleşir; GitHub Pages üzerinde aynı tarayıcı sekmeleri de anlık haberleşir.
             </p>
 
             <div className="mt-4 space-y-2.5">
@@ -167,7 +240,7 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-slate-500">Bu Sunucu Adresi (Tarayıcı Önizleme)</label>
+                <label className="block text-[11px] font-medium text-slate-500">Bu Adresteki Öğrenci Modu</label>
                 <div className="mt-1 flex items-center gap-2">
                   <input
                     type="text"
@@ -191,7 +264,7 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <span className="text-xs text-slate-600">
               {virtualLabActive
-                ? '24 sanal test bilgisayarı WebSocket ile bağlı.'
+                ? '24 sanal test bilgisayarı bağlı.'
                 : 'Tüm sınıf özelliklerini denemek için 24 sanal masa bağlayabilirsiniz.'}
             </span>
             <button
@@ -209,6 +282,52 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
         </div>
       </div>
 
+      {/* GitHub Pages & Single-File index.html Export */}
+      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <FileCode2 className="h-4 w-4 text-blue-600" />
+              <h2 className="text-sm font-semibold text-slate-900">
+                GitHub Pages ve Tek Dosya HTML (index.html) Yayını
+              </h2>
+            </div>
+            <p className="mt-1 max-w-3xl text-xs text-slate-600">
+              Bu uygulama tamamen statik HTML/JS olarak GitHub Pages üzerinde sorunsuz çalışacak şekilde hazırlanmıştır. Tek dosya <span className="font-mono">index.html</span> çıktısını indirip doğrudan GitHub deponuza yükleyebilir veya <span className="font-mono">docs/</span> klasörü / GitHub Actions ile yayınlayabilirsiniz.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadStandaloneHtml}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 whitespace-nowrap shrink-0"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Tek Dosya index.html İndir
+          </button>
+        </div>
+
+        <form onSubmit={handleApplyCustomServer} className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+          <div className="flex-1 min-w-[240px]">
+            <label className="block text-[11px] font-medium text-slate-600">
+              İsteğe Bağlı: GitHub Pages Üzerinden Yerel BT Sunucusuna Bağlan (Örn: http://192.168.1.10:3000)
+            </label>
+            <input
+              type="text"
+              value={customServerUrl}
+              onChange={(e) => setCustomServerUrl(e.target.value)}
+              placeholder="Boş bırakılırsa tarayıcı içi statik/BroadcastChannel modu kullanılır"
+              className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 whitespace-nowrap"
+          >
+            Sunucu Adresini Uygula
+          </button>
+        </form>
+      </div>
+
       {/* Downloadable Zero-Dependency Student LAN Agent */}
       <div className="rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -220,34 +339,34 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
               </h2>
             </div>
             <p className="mt-1 max-w-3xl text-xs text-slate-600">
-              Okuldaki 20–25 öğrenci bilgisayarına aşağıdaki ajanı kopyalayıp çalıştırın. Ek kurulum (npm install) gerektirmez; UDP yayını ile öğretmen IP adresini otomatik bulur, ödev dosyalarını doğrudan Masaüstü/BT_Odevler klasörüne indirir ve tüm kontrol komutlarını uygular.
+              Okuldaki 20–25 öğrenci bilgisayarına aşağıdaki ajanı kopyalayıp çalıştırın. Ek paket kurulumu gerektirmez; UDP yayını ile öğretmen IP adresini otomatik bulur, ödev dosyalarını Masaüstü/BT_Odevler klasörüne indirir.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <a
-              href="/api/agent/download/agent"
-              download="bt-ogrenci-ajan.mjs"
+            <button
+              type="button"
+              onClick={() => handleDownloadAgent('agent')}
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               bt-ogrenci-ajan.mjs
-            </a>
-            <a
-              href="/api/agent/download/windows"
-              download="baslat-windows.bat"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownloadAgent('windows')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               Windows (.bat)
-            </a>
-            <a
-              href="/api/agent/download/pardus"
-              download="baslat-pardus.sh"
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDownloadAgent('pardus')}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               Pardus / Linux (.sh)
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -322,7 +441,6 @@ export const AutoIpNetworkView: React.FC<AutoIpNetworkViewProps> = ({
           </button>
         </form>
 
-        {/* Scan Results Table */}
         {scanResults ? (
           <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full text-left text-xs">
