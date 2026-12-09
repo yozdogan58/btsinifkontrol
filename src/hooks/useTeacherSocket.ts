@@ -154,7 +154,10 @@ export function useTeacherSocket(enabled: boolean) {
       }
 
       try {
-        const res = await fetch(`${getApiBase()}/api/lab/snapshot`);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        const res = await fetch(`${getApiBase()}/api/lab/snapshot`, { signal: controller.signal });
+        clearTimeout(timeoutId);
         const contentType = res.headers.get('content-type') || '';
         if (!res.ok || !contentType.includes('application/json')) {
           activateStaticMode();
@@ -177,9 +180,14 @@ export function useTeacherSocket(enabled: boolean) {
       const custom = getCustomServerOrigin();
       let wsUrl = '';
       if (custom) {
-        const parsed = new URL(custom);
-        const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
-        wsUrl = `${wsProto}//${parsed.host}/ws?role=teacher`;
+        try {
+          const parsed = new URL(custom);
+          const wsProto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+          wsUrl = `${wsProto}//${parsed.host}/ws?role=teacher`;
+        } catch {
+          activateStaticMode();
+          return;
+        }
       } else {
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         wsUrl = `${proto}//${window.location.host}/ws?role=teacher`;

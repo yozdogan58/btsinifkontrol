@@ -199,7 +199,16 @@ export function loadStaticSnapshot(): LabSnapshot {
   try {
     const raw = localStorage.getItem(STORAGE_STATE_KEY);
     if (raw) {
-      return JSON.parse(raw) as LabSnapshot;
+      const parsed = JSON.parse(raw) as LabSnapshot;
+      if (
+        parsed &&
+        Array.isArray(parsed.computers) &&
+        parsed.internetPolicy &&
+        Array.isArray(parsed.assignments) &&
+        parsed.discoveryConfig
+      ) {
+        return parsed;
+      }
     }
   } catch {
     // fall through
@@ -351,8 +360,12 @@ export function scanStaticNetwork(
 }
 
 export function openStaticChannel(): BroadcastChannel | null {
-  if (typeof BroadcastChannel === 'undefined') return null;
-  return new BroadcastChannel(CHANNEL_NAME);
+  try {
+    if (typeof BroadcastChannel === 'undefined') return null;
+    return new BroadcastChannel(CHANNEL_NAME);
+  } catch {
+    return null;
+  }
 }
 
 export function applyStaticAssignmentSubmission(

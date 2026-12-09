@@ -19,12 +19,13 @@ if (!fs.existsSync(sourceHtmlPath)) {
 
 const standardDistHtml = fs.readFileSync(sourceHtmlPath, 'utf8');
 
-// Ensure dist/index.html exists for standard server & GitHub Actions dist deployment
+// Ensure dist/index.html exists for GitHub Actions dist deployment & Express production
 fs.writeFileSync(distIndexHtmlPath, standardDistHtml, 'utf8');
 fs.writeFileSync(path.join(distDir, '.nojekyll'), '', 'utf8');
 
-// Build self-contained single-file HTML for direct GitHub Pages root (/) and /docs deployment
+// Build self-contained single-file HTML for GitHub Pages root (/index.html) & /docs/index.html
 let standaloneHtml = standardDistHtml;
+const collectedModuleScripts = [];
 
 standaloneHtml = standaloneHtml.replace(
   /<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi,
@@ -46,19 +47,25 @@ standaloneHtml = standaloneHtml.replace(
     const jsPath = path.join(distDir, cleanSrc);
     if (fs.existsSync(jsPath)) {
       const js = fs.readFileSync(jsPath, 'utf8').replace(/<\/script/gi, '<\\/script');
-      return `<script type="module">${js}</script>`;
+      collectedModuleScripts.push(`<script type="module">${js}</script>`);
+      return '';
     }
     return match;
   }
 );
 
-// Write to root index.html (for GitHub Pages: main / root)
+if (collectedModuleScripts.length > 0) {
+  standaloneHtml = standaloneHtml.replace(
+    /<\/body>/i,
+    () => `${collectedModuleScripts.join('\n')}\n  </body>`
+  );
+}
+
 fs.writeFileSync(path.join(rootDir, 'index.html'), standaloneHtml, 'utf8');
 fs.writeFileSync(path.join(rootDir, '.nojekyll'), '', 'utf8');
 
-// Write to docs/index.html (for GitHub Pages: main / docs)
 fs.mkdirSync(docsDir, { recursive: true });
 fs.writeFileSync(path.join(docsDir, 'index.html'), standaloneHtml, 'utf8');
 fs.writeFileSync(path.join(docsDir, '.nojekyll'), '', 'utf8');
 
-console.log('[GitHub Pages] Kök dizinde /index.html ve /docs/index.html oluşturuldu.');
+console.log('[GitHub Pages] Kök dizinde /index.html ve /docs/index.html başarıyla oluşturuldu.');
